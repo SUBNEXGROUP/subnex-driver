@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="subnex-ui.css?v=20260929-chat" />
     <link rel="stylesheet" href="ops-chat.css?v=20260929-chat" />
     <link rel="stylesheet" href="ops-dispatch.css?v=20261014-noreply" />
-    <script src="i18n.js?v=20261117-bankname2"></script>
+    <script src="i18n.js?v=20261129-excel"></script>
     <script src="ops-chat.js?v=20261012-2h"></script>
     <script src="ops-dispatch-core.js?v=20261116-target"></script>
     <script src="ops-dispatch.js?v=20261117-health"></script>
@@ -594,11 +594,11 @@
           <div class="phead">
             <div>
               <h1>Отчёты</h1>
-              <p>Месяц работы: все адреса по категориям, сборы по charity для партнёров и вывозы для хостов контейнеров</p>
+              <p>Месяц работы: Excel по каждому типу заявок, журнал адресов и вывозы для хостов контейнеров</p>
             </div>
             <div class="subtabs" id="rp-tabs">
-              <button data-sub="month" aria-current="true">Итоги месяца</button><button data-sub="charity">Партнёрам</button
-              ><button data-sub="events">Что случилось</button><button data-sub="hosts">Хостам</button>
+              <button data-sub="month" aria-current="true">Итоги месяца</button><button data-sub="events">Что случилось</button
+              ><button data-sub="hosts">Хостам</button>
             </div>
           </div>
           <div id="rp-month" class="stack">
@@ -607,62 +607,18 @@
               <button class="btn" onclick="renderMonth()">
                 <svg class="ic"><use href="#i-refresh" /></svg> Обновить
               </button>
-              <button class="btn" onclick="monthAllPdf()">
-                <svg class="ic"><use href="#i-dl" /></svg> PDF по всем категориям
-              </button>
               <button class="btn" onclick="monthAllXlsx()">
                 <svg class="ic"><use href="#i-dl" /></svg> Excel по всем категориям
               </button>
-              <button class="btn" onclick="monthCsv('')">
-                <svg class="ic"><use href="#i-dl" /></svg> Таблица за месяц (CSV для Excel)
-              </button>
             </div>
             <div class="tiles" id="mo-tiles"></div>
-            <div id="mo-cats" class="stack"></div>
             <div class="muted small">
               Сделано — адреса, где мешки забрали; считаются по дате сбора. Не сделано — никого не было дома, проблема на адресе или заявка
-              закрыта (по дате закрытия). Заявки, убранные вами как ошибка ввода, не считаются. PDF, Excel и CSV всегда по-английски.
+              закрыта (по дате закрытия). Заявки, убранные вами как ошибка ввода, не считаются. Excel всегда по-английски.
             </div>
-          </div>
-          <div id="rp-charity" hidden class="stack">
-            <div class="note warn" id="cr-warn" hidden></div>
-            <div class="row">
-              <input type="month" class="field" id="cr-month" style="width: auto" onchange="renderCharity()" />
-              <select class="field" id="cr-source" style="width: auto" onchange="renderCharity()">
-                <option value="">Все источники</option>
-                <option value="partner_email">Partner Email</option>
-                <option value="partner_whatsapp">Partner WhatsApp</option>
-                <option value="missing">Missing Collections</option>
-                <option value="subnex_website">SUBNEX Collections</option>
-              </select>
-              <button class="btn" onclick="allCharityPdf()">
-                <svg class="ic"><use href="#i-dl" /></svg> Все отчёты (PDF)
-              </button>
-              <button class="btn" onclick="charitySummaryPdf()">
-                <svg class="ic"><use href="#i-dl" /></svg> Сводка для себя (PDF)
-              </button>
-            </div>
-            <div class="card">
-              <div class="tscroll">
-                <table class="t">
-                  <thead>
-                    <tr>
-                      <th>Charity</th>
-                      <th>Источник</th>
-                      <th>Сборов</th>
-                      <th style="width: 150px">Вес за месяц</th>
-                      <th></th>
-                    </tr>
-                  </thead>
-                  <tbody id="cr-tbody"></tbody>
-                </table>
-              </div>
-              <div class="tfoot">
-                <span class="muted"
-                  >Считаются только выполненные сборы за выбранный месяц. Вес вписываете вы — он сохраняется сразу и попадает в отчёт
-                  партнёру.</span
-                >
-              </div>
+            <div class="muted small">
+              В Excel сверху — сводка по charity: Collected, Not collected, Bags (мешки сделанных адресов) и Weight (kg) — мешки × 4 кг.
+              Сделанный адрес без числа мешков подсвечен в N/bags: впишите число в Excel — сводка пересчитается сама.
             </div>
           </div>
           <div id="rp-events" hidden class="stack">
@@ -680,12 +636,6 @@
               >
               <button class="btn" onclick="renderEvents()">
                 <svg class="ic"><use href="#i-refresh" /></svg> Обновить
-              </button>
-              <button class="btn" onclick="eventsPdf()">
-                <svg class="ic"><use href="#i-dl" /></svg> Список (PDF)
-              </button>
-              <button class="btn" onclick="eventsCsv()">
-                <svg class="ic"><use href="#i-dl" /></svg> Таблица (CSV для Excel)
               </button>
             </div>
             <div class="card"><div id="ev-counts" class="row" style="gap: 8px; flex-wrap: wrap; padding: 11px 12px"></div></div>
@@ -715,8 +665,7 @@
               <div class="tfoot">
                 <span class="muted"
                   >Сначала выполненные, затем проблемы, закрытые и запланированные. Ждущие ответа берутся из текущей очереди и от месяца не
-                  зависят, остальное — за выбранный месяц: дата сбора, а у закрытых — дата закрытия. PDF и CSV всегда по-английски, в CSV —
-                  все поля.</span
+                  зависят, остальное — за выбранный месяц: дата сбора, а у закрытых — дата закрытия.</span
                 >
               </div>
             </div>
@@ -1886,7 +1835,7 @@
         const map = {
           req: ['queue', 'all'],
           bank: ['list', 'photos'],
-          rp: ['month', 'charity', 'hosts', 'events'],
+          rp: ['month', 'hosts', 'events'],
           set: ['hours', 'dispatch', 'zones', 'intake', 'drivers', 'data'],
         };
         for (const s of map[group]) document.getElementById(group + '-' + s).hidden = s !== sub;
@@ -1895,7 +1844,6 @@
         if (group === 'req' && sub === 'all') renderAddrTable();
         if (group === 'bank' && sub === 'photos') renderPhotos();
         if (group === 'rp' && sub === 'hosts') renderReports();
-        if (group === 'rp' && sub === 'charity') renderCharity();
         if (group === 'rp' && sub === 'month') renderMonth();
         if (group === 'rp' && sub === 'events') renderEvents();
         if (group === 'set' && sub === 'hours') renderHours();
@@ -4559,205 +4507,19 @@
         ).join('');
       }
 
-      /* Выгрузки отчёта — всегда по-английски: отчёты идут в UK.
-         Имя evExportRows, а не exportRows: в Настройках → Данные уже есть своя exportRows,
-         и одноимённая функция в том же файле молча перекрывала эту (в CSV уходили сырые адреса). */
-      function evExportRows() {
-        const src = document.getElementById('ev-source').value,
-          only = document.getElementById('ev-problems').checked;
-        return buildEventRows('en', src, only);
-      }
-      const E = (k) => TL(k, 'en');
 
-      /* Все поля — в таблицу для Excel. Разделитель — точка с запятой, кодировка UTF-8 с BOM. */
-      /* Все поля журнала — колонки CSV (по-английски). Общие для «Что случилось» и «Итогов месяца». */
-      const logCsvCols = () => [
-        [E('Адрес'), (r) => r.text],
-        [E('Район'), (r) => r.zone],
-        [E('Источник'), (r) => C.sourceNames[r.source] || r.source],
-        ['Charity', (r) => r.charity],
-        [E('Мешки'), (r) => r.bags],
-        [E('Забрали мешков'), (r) => r.bags_collected],
-        [E('Телефон'), (r) => r.phone],
-        [E('Контакт'), (r) => r.contact_name],
-        ['Email', (r) => r.contact_email],
-        [E('Заявка получена'), (r) => r.received_at],
-        [E('Дата сбора'), (r) => r.day],
-        [E('Окно'), (r) => r.windowText],
-        [E('Режим'), (r) => r.arrival_mode],
-        [E('Предложение отправлено'), (r) => r.offered_at],
-        [E('Автопредложение'), (r) => (r.offer_auto === true ? E('да') : r.offer_auto === false ? E('нет') : '')],
-        [E('Напоминание'), (r) => r.reminded_at],
-        [E('Подтверждено'), (r) => r.collection_confirmed_at],
-        [E('Как подтверждено'), (r) => (r.confirmed_by === 'yes' ? 'YES' : r.confirmed_by === 'manual' ? E('вручную') : '')],
-        [E('Окно из утренней SMS'), (r) => (Number.isFinite(r.eta_from) ? C.hm(r.eta_from) + '–' + C.hm(r.eta_to) : '')],
-        [E('Что произошло'), (r) => r.what],
-        [E('Когда'), (r) => (r.status === 'cancelled' ? r.closed_at || r.collection_cancelled_at : r.done_at)],
-        [E('Причина закрытия'), (r) => (r.status === 'cancelled' ? reasonL(r.cancellation_reason || r.closed_reason, 'en') : '')],
-        [E('Заметка о результате'), (r) => r.result_note],
-        [E('Примечание'), (r) => r.note],
-        [E('Водитель'), (r) => r.driver],
-        [E('SMS исходящих'), (r) => r.sms_out],
-        [E('SMS входящих'), (r) => r.sms_in],
-        [E('Фото'), (r) => r.photos],
-        ['id', (r) => r.id],
-      ];
-      function downloadCsv(cols, rows, fname) {
-        const cell = (v) => {
-          const s = v == null ? '' : String(v);
-          return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-        };
-        const lines = [cols.map((c) => cell(c[0])).join(';')];
-        rows.forEach((r) => lines.push(cols.map((c) => cell(c[1](r))).join(';')));
-        const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = fname;
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => {
-          URL.revokeObjectURL(a.href);
-          a.remove();
-        }, 1000);
-      }
-      function eventsCsv() {
-        const rows = evExportRows();
-        if (!rows.length) {
-          toast(T('Нечего выгружать'));
-          return;
-        }
-        const ym = document.getElementById('ev-month').value || ymNow();
-        downloadCsv(logCsvCols(), rows, 'Subnex-log-' + ym + '.csv');
-      }
-
-      async function eventsPdf() {
-        const rows0 = evExportRows();
-        if (!rows0.length) {
-          toast(T('Нечего выгружать'));
-          return;
-        }
-        const ym = document.getElementById('ev-month').value || ymNow();
-        toast(T('Готовлю PDF…'));
-        const probs = rows0.filter((r) => r.problem);
-        const body = [
-          { text: E('Что случилось с адресами — ') + ymLabel(ym), style: 'h1' },
-          { text: E('Рабочий список для себя. Партнёрам не отправляется.'), margin: [0, 0, 0, 14], color: '#3A3A38' },
-        ];
-        body.push({
-          table: {
-            widths: ['*', '*', '*'],
-            body: [
-              [
-                {
-                  stack: [
-                    { text: E('ВСЕГО'), style: 'lbl' },
-                    { text: String(rows0.length), fontSize: 19, bold: true, margin: [0, 3, 0, 0] },
-                  ],
-                },
-                {
-                  stack: [
-                    { text: E('ВЫПОЛНЕНО'), style: 'lbl' },
-                    {
-                      text: String(rows0.filter((r) => r.status === 'done').length),
-                      fontSize: 19,
-                      bold: true,
-                      color: BRAND.dgreen,
-                      margin: [0, 3, 0, 0],
-                    },
-                  ],
-                },
-                {
-                  stack: [
-                    { text: E('ТРЕБУЮТ ВНИМАНИЯ'), style: 'lbl' },
-                    { text: String(probs.length), fontSize: 19, bold: true, color: '#B3261E', margin: [0, 3, 0, 0] },
-                  ],
-                },
-              ],
-            ],
-          },
-          layout: BOX_L,
-        });
-        const rows = [
-          [
-            { text: E('АДРЕС'), style: 'th' },
-            { text: E('ИСТОЧНИК'), style: 'th' },
-            { text: 'CHARITY', style: 'th' },
-            { text: E('МЕШКИ'), style: 'th' },
-            { text: E('ДАТА'), style: 'th' },
-            { text: E('ОКНО'), style: 'th' },
-            { text: E('СОГЛАСОВАНИЕ'), style: 'th' },
-            { text: E('ЧТО ПРОИЗОШЛО'), style: 'th' },
-            { text: E('КОГДА'), style: 'th' },
-            { text: E('ПРИЧИНА / ЗАМЕТКА'), style: 'th' },
-            { text: E('ТЕЛЕФОН'), style: 'th' },
-          ],
-        ];
-        rows0.forEach((r) =>
-          rows.push([
-            { text: r.text + (r.zone ? '\n' + r.zone : ''), bold: true },
-            C.sourceNames[r.source] || r.source || '—',
-            r.charity || '—',
-            r.bags || '—',
-            r.day ? dayShortL(r.day, 'en') : '—',
-            r.windowText || '—',
-            evAgreementL(r, 'en') || '—',
-            { text: r.what, color: r.problem ? '#B3261E' : r.status === 'done' ? BRAND.dgreen : '#1A1A18' },
-            r.when || '—',
-            r.reason || '—',
-            (r.phone || '—') + (r.contact_name ? '\n' + r.contact_name : ''),
-          ]),
-        );
-        body.push({ text: E('Адреса'), style: 'sec' });
-        body.push({
-          table: { headerRows: 1, widths: ['*', 'auto', 'auto', 'auto', 'auto', 'auto', 'auto', 'auto', 'auto', '*', 'auto'], body: rows },
-          layout: tableL(rows.length),
-          fontSize: 7.5,
-        });
-        const doc = pdfShell(E('Subnex Group Ltd  ·  Что случилось с адресами  ·  ') + ymLabel(ym), true);
-        doc.content = body;
-        doc.info = { title: E('Subnex — что случилось с адресами — ') + ymLabel(ym), author: 'Subnex Group Ltd' };
-        return new Promise((res) => pdfMake.createPdf(doc).download('Subnex-events-' + ym + '.pdf', res));
-      }
-
-      /* ---------- Итоги месяца: каждый адрес по категориям ----------
+      /* ---------- Итоги месяца: плитки по категориям + Excel ----------
          Источник — полный журнал месяца с сервера (monthLog): сделанные по дате сбора,
-         закрытые — по дате закрытия. Фото подгружаются отдельно по id адресов месяца,
-         потому что общий список фото пульта держит только последние 60 дней. */
+         закрытые — по дате закрытия. С 29.11 на экране только счётчики и кнопки Excel —
+         таблицы адресов, PDF и CSV убраны по решению Кости. */
       const MO_CATS = ['partner_email', 'partner_whatsapp', 'missing', 'subnex_website'];
       const MO_NOT_DONE = new Set(['noanswer', 'problem', 'cancelled']);
-      let MO = { ym: '', rows: [], photos: new Map() };
+      let MO = { ym: '', rows: [] };
 
-      async function monthPhotos(ids) {
-        const map = new Map();
-        for (let i = 0; i < ids.length; i += 100) {
-          try {
-            const { data, error } = await sb
-              .from('photos')
-              .select('*')
-              .in('address_id', ids.slice(i, i + 100))
-              .order('created_at', { ascending: true });
-            if (error) throw error;
-            for (const p of data || []) {
-              if (!map.has(p.address_id)) map.set(p.address_id, []);
-              map.get(p.address_id).push(p);
-            }
-          } catch (e) {
-            /* без фото отчёт всё равно собирается */
-          }
-        }
-        const paths = [...map.values()].flat().map((p) => p.path);
-        if (paths.length) {
-          try {
-            await Ops.signPhotos(sb, paths);
-          } catch (e) {}
-        }
-        return map;
-      }
       async function loadMonth(ym) {
         const log = (await monthLog(ym)).filter((r) => !removedByOperator(r));
         const rows = log.filter((r) => r.status === 'done' || MO_NOT_DONE.has(r.status) || ['planned', 'new'].includes(r.status));
-        const ids = rows.filter((r) => r.status !== 'new').map((r) => r.id);
-        MO = { ym, rows, photos: await monthPhotos(ids) };
+        MO = { ym, rows };
         return MO;
       }
       /* Разбивка месяца по категориям, на нужном языке. */
@@ -4777,334 +4539,48 @@
           };
         });
       }
-      const moContact = (r, sep) => [r.contact_name, r.phone, r.contact_email].filter(Boolean).join(sep);
-      const moNotes = (r) => [(r.result_note || '').trim(), (r.note || '').trim()].filter(Boolean).join(' · ');
-      const moConfirm = (r, L) => evAgreementL(r, L);
-      const moDoneTime = (r) => (r.done_at ? C.hm(C.ukMinute(r.done_at)) : '');
 
       async function renderMonth() {
         const mEl = document.getElementById('mo-month');
         if (!mEl.value) mEl.value = ymNow();
         const ym = mEl.value;
-        const box = document.getElementById('mo-cats');
-        box.innerHTML = `<div class="card"><div class="empty"><span class="spin"></span> ${T('Собираю…')}</div></div>`;
-        document.getElementById('mo-tiles').innerHTML = '';
+        const tiles = document.getElementById('mo-tiles');
+        tiles.innerHTML = `<div class="tile"><div class="foot"><span class="spin"></span> ${T('Собираю…')}</div></div>`;
         await loadMonth(ym);
         if ((document.getElementById('mo-month').value || ymNow()) !== ym) return;
-        const L = SubnexI18n.lang;
-        const cats = monthCats(L);
+        const cats = monthCats(SubnexI18n.lang);
         const tot = cats.reduce((t, c) => t + c.done.length, 0),
           totNot = cats.reduce((t, c) => t + c.notDone.length, 0),
           totAhead = cats.reduce((t, c) => t + c.ahead, 0);
-        document.getElementById('mo-tiles').innerHTML =
+        const dl = '<svg class="ic"><use href="#i-dl" /></svg>';
+        tiles.innerHTML =
           `<div class="tile brand"><div class="lab">${T('Сделано адресов за месяц')}</div><div class="val">${tot}</div><div class="foot">${T('не сделано: ')}${totNot}${totAhead ? T(' · впереди: ') + totAhead : ''}</div></div>` +
           cats
             .map(
               (c) =>
-                `<div class="tile${c.done.length ? ' ok' : ''}"><div class="lab">${esc(c.name)}</div><div class="val">${c.done.length}</div><div class="foot">${T('не сделано: ')}${c.notDone.length}${c.ahead ? T(' · впереди: ') + c.ahead : ''}</div></div>`,
+                `<div class="tile${c.done.length ? ' ok' : ''}" data-mo-cat="${c.src}"><div class="lab">${esc(c.name)}</div><div class="val">${c.done.length}</div><div class="foot">${T('не сделано: ')}${c.notDone.length}${c.ahead ? T(' · впереди: ') + c.ahead : ''}</div>` +
+                `<button class="btn btn-sm" style="margin-top:10px" data-mo-xlsx="${c.src}"${c.done.length || c.notDone.length ? '' : ' disabled'}>${dl} Excel</button></div>`,
             )
             .join('');
-        const dash = '<span class="muted">—</span>';
-        const thumbs = (r) => {
-          const ph = MO.photos.get(r.id) || [];
-          if (!ph.length) return r.photos ? esc(String(r.photos)) : dash;
-          return (
-            '<div class="row" style="gap:4px;flex-wrap:nowrap">' +
-            ph
-              .slice(0, 3)
-              .map(
-                (p) =>
-                  `<a href="${photoUrl(p.path)}" target="_blank" rel="noopener"><img src="${photoUrl(p.path)}" alt="photo" loading="lazy" style="width:44px;height:44px;object-fit:cover;border-radius:6px;display:block"></a>`,
-              )
-              .join('') +
-            (ph.length > 3 ? `<span class="muted small">+${ph.length - 3}</span>` : '') +
-            '</div>'
-          );
-        };
-        const doneTable = (c) =>
-          `<div class="tscroll"><table class="t"><thead><tr>` +
-          [
-            T('№'),
-            T('Дата'),
-            T('Адрес'),
-            'Charity',
-            T('Мешки'),
-            T('Забрали мешков'),
-            T('Клиент'),
-            T('Заявка получена'),
-            T('Согласование с клиентом'),
-            T('Окно'),
-            T('Забрали'),
-            T('Водитель'),
-            T('Заметка'),
-            T('Фото'),
-          ]
-            .map((h) => `<th>${esc(h)}</th>`)
-            .join('') +
-          `</tr></thead><tbody>` +
-          (c.done.length
-            ? c.done
-                .map(
-                  (r, i) =>
-                    `<tr><td class="num muted">${i + 1}</td>` +
-                    `<td class="mono" style="white-space:nowrap;font-size:12.3px">${r.day ? esc(dayShortL(r.day, L)) : dash}</td>` +
-                    `<td style="min-width:200px"><b>${esc(r.text)}</b>${r.zone ? `<br><span class="muted" style="font-size:11.5px">${esc(r.zone)}</span>` : ''}</td>` +
-                    `<td style="font-size:12.5px">${r.charity ? esc(r.charity) : dash}</td>` +
-                    `<td style="font-size:12.5px;white-space:nowrap">${r.bags ? esc(r.bags) : dash}</td>` +
-                    `<td class="num" style="font-size:12.5px">${r.bags_collected != null ? esc(r.bags_collected) : dash}</td>` +
-                    `<td style="font-size:12px">${[r.contact_name, r.phone, r.contact_email].filter(Boolean).map(esc).join('<br>') || dash}</td>` +
-                    `<td class="mono" style="white-space:nowrap;font-size:12px">${r.received_at ? esc(tsShortL(r.received_at, L)) : dash}</td>` +
-                    `<td style="font-size:12px">${esc(moConfirm(r, L)) || dash}</td>` +
-                    `<td style="font-size:12.3px;white-space:nowrap">${r.windowText ? esc(r.windowText) : dash}</td>` +
-                    `<td class="mono" style="white-space:nowrap;font-size:12px">${moDoneTime(r) || dash}</td>` +
-                    `<td style="font-size:12.3px">${r.driver ? esc(r.driver) : dash}</td>` +
-                    `<td style="font-size:12.3px">${moNotes(r) ? esc(moNotes(r)) : dash}</td>` +
-                    `<td>${thumbs(r)}</td></tr>`,
-                )
-                .join('')
-            : `<tr><td colspan="13" class="empty">${T('За этот месяц сделанных адресов нет')}</td></tr>`) +
-          `</tbody></table></div>`;
-        const notTable = (c) =>
-          `<div class="tscroll"><table class="t"><thead><tr>` +
-          [
-            T('Дата'),
-            T('Адрес'),
-            'Charity',
-            T('Что произошло'),
-            T('Когда'),
-            T('Причина / заметка'),
-            T('Клиент'),
-            T('Заявка получена'),
-            T('Фото'),
-          ]
-            .map((h) => `<th>${esc(h)}</th>`)
-            .join('') +
-          `</tr></thead><tbody>` +
-          c.notDone
-            .map(
-              (r) =>
-                `<tr><td class="mono" style="white-space:nowrap;font-size:12.3px">${r.day ? esc(dayShortL(r.day, L)) : dash}</td>` +
-                `<td style="min-width:200px"><b>${esc(r.text)}</b>${r.zone ? `<br><span class="muted" style="font-size:11.5px">${esc(r.zone)}</span>` : ''}</td>` +
-                `<td style="font-size:12.5px">${r.charity ? esc(r.charity) : dash}</td>` +
-                `<td><span class="chip ${r.problem ? 'st-bad' : 'ghost'}">${esc(r.what)}</span></td>` +
-                `<td class="mono" style="white-space:nowrap;font-size:12px">${r.when ? esc(r.when) : dash}</td>` +
-                `<td style="font-size:12.3px">${r.reason ? esc(r.reason) : dash}</td>` +
-                `<td style="font-size:12px">${[r.contact_name, r.phone, r.contact_email].filter(Boolean).map(esc).join('<br>') || dash}</td>` +
-                `<td class="mono" style="white-space:nowrap;font-size:12px">${r.received_at ? esc(tsShortL(r.received_at, L)) : dash}</td>` +
-                `<td>${thumbs(r)}</td></tr>`,
-            )
-            .join('') +
-          `</tbody></table></div>`;
-        box.innerHTML = cats
-          .map(
-            (c) =>
-              `<div class="card" data-mo-cat="${c.src}"><div class="card-h"><div><h3>${esc(c.name)} · ${c.done.length}</h3><div class="sub">${T('сделано')} ${c.done.length} · ${T('не сделано')} ${c.notDone.length}${c.ahead ? ' · ' + T('впереди') + ' ' + c.ahead : ''}</div></div>` +
-              `<div class="row" style="gap:6px"><button class="btn btn-sm" data-mo-pdf="${c.src}"><svg class="ic"><use href="#i-dl" /></svg> PDF</button><button class="btn btn-sm" data-mo-xlsx="${c.src}"><svg class="ic"><use href="#i-dl" /></svg> Excel</button><button class="btn btn-sm" data-mo-csv="${c.src}"><svg class="ic"><use href="#i-dl" /></svg> CSV</button></div></div>` +
-              doneTable(c) +
-              (c.notDone.length
-                ? `<details style="border-top:1px solid var(--line)"><summary style="cursor:pointer;padding:10px 14px;font-weight:600">${T('Не сделано')} · ${c.notDone.length}</summary>${notTable(c)}</details>`
-                : '') +
-              `</div>`,
-          )
-          .join('');
       }
-      document.getElementById('mo-cats').addEventListener('click', (e) => {
-        const p = e.target.closest('button[data-mo-pdf]');
-        if (p) return monthPdf(p.dataset.moPdf);
+      document.getElementById('mo-tiles').addEventListener('click', (e) => {
         const x = e.target.closest('button[data-mo-xlsx]');
-        if (x) return monthXlsx(x.dataset.moXlsx);
-        const c = e.target.closest('button[data-mo-csv]');
-        if (c) monthCsv(c.dataset.moCsv);
+        if (x) monthXlsx(x.dataset.moXlsx);
       });
       async function ensureMonth() {
         const ym = document.getElementById('mo-month').value || ymNow();
         if (MO.ym !== ym) await loadMonth(ym);
         return ym;
       }
-
-      /* CSV: все поля журнала + категория + ссылки на фото. src пустой — все категории. */
-      async function monthCsv(src) {
-        const ym = await ensureMonth();
-        const rows = monthCats('en')
-          .filter((c) => !src || c.src === src)
-          .flatMap((c) => [...c.done, ...c.notDone]);
-        if (!rows.length) {
-          toast(T('Нечего выгружать'));
-          return;
-        }
-        const cols = [
-          [E('Категория'), (r) => C.sourceNames[r.source] || r.source],
-          ...logCsvCols().filter((c) => c[0] !== E('Источник') && c[0] !== E('Фото')),
-        ];
-        cols.splice(cols.length - 1, 0, [
-          E('Фото'),
-          (r) => (MO.photos.get(r.id) || []).map((p) => photoUrl(p.path)).join(' ') || r.photos || '',
-        ]);
-        const name = src ? '-' + (C.sourceNames[src] || src).replace(/[^\w]+/g, '-') : '';
-        downloadCsv(cols, rows, 'Subnex-addresses' + name + '-' + ym + '.csv');
-      }
-
-      /* PDF по категории — по-английски, альбомный: каждый сделанный адрес со всеми данными и фото,
-         затем несделанные с причиной. Уходит партнёру этой категории. */
-      async function monthPdf(src, silent) {
-        const ym = await ensureMonth();
-        const c = monthCats('en').find((x) => x.src === src);
-        if (!c || (!c.done.length && !c.notDone.length)) {
-          if (!silent) toast(T('Нет данных за этот месяц'));
-          return;
-        }
-        if (!silent) toast(T('Готовлю PDF…'));
-        /* Фото: по два на адрес, уменьшенные — чтобы файл остался лёгким. Качаем по 6 параллельно. */
-        const want = [...c.done, ...c.notDone].flatMap((r) => (MO.photos.get(r.id) || []).slice(0, 2).map((p) => p.path));
-        const img = new Map();
-        for (let i = 0; i < want.length; i += 6) {
-          const part = want.slice(i, i + 6);
-          const got = await Promise.all(part.map((p) => imgToData(p, 220)));
-          part.forEach((p, k) => got[k] && img.set(p, got[k]));
-        }
-        const pics = (r) => {
-          const list = (MO.photos.get(r.id) || [])
-            .slice(0, 2)
-            .map((p) => img.get(p.path))
-            .filter(Boolean);
-          if (!list.length) return { text: '—', color: '#8A8A85' };
-          return { columns: list.map((d) => ({ image: d.data, fit: [46, 46], width: 48 })), columnGap: 3 };
-        };
-        const body = [
-          { text: 'Monthly collections report', style: 'h1' },
-          {
-            text: 'Every address collected by Subnex Group for this category during the period below, with the details we hold for each one.',
-            margin: [0, 0, 0, 14],
-            color: '#3A3A38',
-          },
-          kvRow([
-            ['Category', c.name],
-            ['Period', ymLabel(ym)],
-            ['Report issued', ukDate(todayStr())],
-          ]),
-        ];
-        const box = (label, val, color) => ({
-          stack: [
-            { text: label, style: 'lbl' },
-            { text: String(val), fontSize: 19, bold: true, color: color || '#1A1A18', margin: [0, 3, 0, 0] },
-          ],
-        });
-        body.push({
-          table: {
-            widths: ['*', '*', '*', '*'],
-            body: [
-              [
-                box('ADDRESSES COLLECTED', c.done.length, BRAND.dgreen),
-                box('NOT COMPLETED', c.notDone.length, c.notDone.length ? '#B3261E' : null),
-                box('TOTAL ADDRESSES', c.done.length + c.notDone.length),
-                box('BAGS COLLECTED', c.done.some((r) => r.bags_collected != null) ? c.done.reduce((n, r) => n + (Number(r.bags_collected) || 0), 0) : '—'),
-              ],
-            ],
-          },
-          layout: BOX_L,
-          margin: [0, 4, 0, 0],
-        });
-        const th = (t) => ({ text: t, style: 'th' });
-        if (c.done.length) {
-          const rows = [
-            [
-              th('#'),
-              th('DATE'),
-              th('ADDRESS'),
-              th('CHARITY'),
-              th('BAGS BOOKED'),
-              th('BAGS COLLECTED'),
-              th('CUSTOMER'),
-              th('REQUEST RECEIVED'),
-              th('CONFIRMATION'),
-              th('COLLECTED'),
-              th('NOTES'),
-              th('PHOTOS'),
-            ],
-          ];
-          c.done.forEach((r, i) =>
-            rows.push([
-              String(i + 1),
-              r.day ? dayShortL(r.day, 'en') : '—',
-              { text: r.text + (r.zone ? '\n' + r.zone : ''), bold: true },
-              r.charity || 'No charity specified',
-              r.bags || '—',
-              r.bags_collected != null ? String(r.bags_collected) : '—',
-              moContact(r, '\n') || '—',
-              r.received_at ? tsShortL(r.received_at, 'en') : '—',
-              moConfirm(r, 'en') || '—',
-              [moDoneTime(r), r.windowText].filter(Boolean).join('\n') || '—',
-              moNotes(r) || '—',
-              pics(r),
-            ]),
-          );
-          body.push({ text: 'Addresses collected · ' + c.done.length, style: 'sec' });
-          body.push({
-            table: {
-              headerRows: 1,
-              dontBreakRows: true,
-              widths: [14, 'auto', '*', 'auto', 'auto', 'auto', 'auto', 'auto', 70, 'auto', '*', 100],
-              body: rows,
-            },
-            layout: tableL(rows.length),
-            fontSize: 7.5,
-          });
-        }
-        if (c.notDone.length) {
-          const rows = [
-            [
-              th('DATE'),
-              th('ADDRESS'),
-              th('CHARITY'),
-              th('OUTCOME'),
-              th('WHEN'),
-              th('REASON / NOTE'),
-              th('CUSTOMER'),
-              th('REQUEST RECEIVED'),
-              th('PHOTOS'),
-            ],
-          ];
-          c.notDone.forEach((r) =>
-            rows.push([
-              r.day ? dayShortL(r.day, 'en') : '—',
-              { text: r.text + (r.zone ? '\n' + r.zone : ''), bold: true },
-              r.charity || 'No charity specified',
-              { text: r.what, color: '#B3261E' },
-              r.when || '—',
-              r.reason || '—',
-              moContact(r, '\n') || '—',
-              r.received_at ? tsShortL(r.received_at, 'en') : '—',
-              pics(r),
-            ]),
-          );
-          body.push({ text: 'Collections not completed · ' + c.notDone.length, style: 'sec' });
-          body.push({
-            table: {
-              headerRows: 1,
-              dontBreakRows: true,
-              widths: ['auto', '*', 'auto', 'auto', 'auto', '*', 'auto', 'auto', 100],
-              body: rows,
-            },
-            layout: tableL(rows.length),
-            fontSize: 7.5,
-          });
-        }
-        body.push({
-          text: 'Questions about this report? Reply to this email or call us and we will check any collection listed here.',
-          style: 'note',
-          margin: [0, 12, 0, 0],
-        });
-        const doc = pdfShell('Subnex Group Ltd  ·  Collections report  ·  ' + c.name + '  ·  ' + ymLabel(ym), true);
-        doc.content = body;
-        doc.info = { title: 'Subnex collections report — ' + c.name + ' — ' + ymLabel(ym), author: 'Subnex Group Ltd' };
-        const fname = 'Subnex-' + c.name.replace(/[^\w]+/g, '-') + '-' + ym + '.pdf';
-        return new Promise((res) => pdfMake.createPdf(doc).download(fname, res));
-      }
       /* ---------- Excel партнёру за месяц (как их «Round - Collections») ----------
          Отдельный файл на категорию. Колонки: Name · Collection Date · Address · Phone · N/bags · Status · Notes · Charity.
          N/bags — сколько мешков водитель реально забрал (bags_collected, миграция 81); если не отмечено на выполненном —
          число из заявки; у несделанных пусто. Status — что отметил водитель (Collected / Not home / Problem), Notes — его описание.
-         Без килограммов. Вверху — сводка по charity формулами COUNTIFS (только адреса), чтобы итог пересчитывался при правке. */
+         Вверху — сводка по charity формулами (Collected / Not collected / Bags / Weight (kg)), чтобы итог пересчитывался при правке.
+         Bags — сумма N/bags сделанных адресов, Weight (kg) = Bags × 4 (решение Кости 29.11: мешок = 4 кг).
+         Сделанный адрес без числа мешков — ячейка N/bags пустая и подсвечена: Костя впишет число сам, сводка пересчитается. */
+      const KG_PER_BAG = 4;
+      const XLSX_NO_BAGS_FILL = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFC000' } };
       async function loadExcelJs() {
         if (window.ExcelJS) return window.ExcelJS;
         await new Promise((res, rej) => {
@@ -5160,43 +4636,59 @@
         ws.mergeCells('B1:D1');
         ws.getCell('B1').value = 'Collections - ' + c.name + ' - ' + ymLabel(ym).toUpperCase();
         ws.getCell('B1').font = { bold: true, size: 20 };
-        /* сводка: строка заголовков 2, по строке на charity, строка Total */
+        /* Сводка: строка заголовков 2, по строке на charity, строка Total.
+           D — подписи, E Collected, F Not collected, G Bags, H Weight (kg), I Charity (под ней — Charity таблицы).
+           В таблице ниже: F — N/bags, G — Status, I — Charity. */
         const hr = 2 + charities.length + 3; // строка заголовка таблицы
         const first = hr + 1,
           last = hr + rows.length;
-        const G = `$G$${first}:$G$${last}`,
+        const F = `$F$${first}:$F$${last}`,
+          G = `$G$${first}:$G$${last}`,
           I = `$I$${first}:$I$${last}`;
+        const bagsOf = (list) => list.reduce((n, x) => n + (x.status === 'done' ? xlsxBags(x) || 0 : 0), 0);
         [
-          ['F2', 'Collected'],
-          ['G2', 'Not collected'],
+          ['E2', 'Collected'],
+          ['F2', 'Not collected'],
+          ['G2', 'Bags'],
+          ['H2', 'Weight (kg)'],
           ['I2', 'Charity'],
         ].forEach(([ref, v]) => {
           ws.getCell(ref).value = v;
           ws.getCell(ref).font = bold;
           ws.getCell(ref).border = line;
         });
-        ws.getCell('E2').value = 'Addresses';
-        ws.getCell('E2').font = bold;
+        ws.getCell('D2').value = 'Addresses';
+        ws.getCell('D2').font = bold;
         charities.forEach((ch, k) => {
           const r = 3 + k;
           const col = rows.filter((x) => charityOf(x) === ch);
+          const bags = bagsOf(col);
           ws.getCell('I' + r).value = ch;
-          ws.getCell('F' + r).value = {
+          ws.getCell('E' + r).value = {
             formula: `COUNTIFS(${G},"Collected",${I},I${r})`,
             result: col.filter((x) => x.status === 'done').length,
           };
-          ws.getCell('G' + r).value = {
+          ws.getCell('F' + r).value = {
             formula: `COUNTIFS(${G},"<>Collected",${I},I${r})`,
             result: col.filter((x) => x.status !== 'done').length,
           };
+          ws.getCell('G' + r).value = { formula: `SUMIFS(${F},${G},"Collected",${I},I${r})`, result: bags };
+          ws.getCell('H' + r).value = { formula: `G${r}*${KG_PER_BAG}`, result: bags * KG_PER_BAG };
         });
         const tr = 3 + charities.length;
-        ws.getCell('E' + tr).value = 'Total';
-        ws.getCell('E' + tr).font = bold;
-        ws.getCell('F' + tr).value = { formula: `SUM(F3:F${tr - 1})`, result: rows.filter((x) => x.status === 'done').length };
-        ws.getCell('G' + tr).value = { formula: `SUM(G3:G${tr - 1})`, result: rows.filter((x) => x.status !== 'done').length };
-        ws.getCell('F' + tr).font = bold;
-        ws.getCell('G' + tr).font = bold;
+        const totBags = bagsOf(rows);
+        ws.getCell('D' + tr).value = 'Total';
+        ws.getCell('D' + tr).font = bold;
+        ws.getCell('E' + tr).value = { formula: `SUM(E3:E${tr - 1})`, result: rows.filter((x) => x.status === 'done').length };
+        ws.getCell('F' + tr).value = { formula: `SUM(F3:F${tr - 1})`, result: rows.filter((x) => x.status !== 'done').length };
+        ws.getCell('G' + tr).value = { formula: `SUM(G3:G${tr - 1})`, result: totBags };
+        ws.getCell('H' + tr).value = { formula: `SUM(H3:H${tr - 1})`, result: totBags * KG_PER_BAG };
+        ['E', 'F', 'G', 'H'].forEach((col) => (ws.getCell(col + tr).font = bold));
+        /* Числа сводки — по центру колонок: иначе Bags (справа в узкой G) слипается с весом в H («14 56»). */
+        for (let r = 2; r <= tr; r++) {
+          ws.getCell('D' + r).alignment = { horizontal: 'right' };
+          ['E', 'F', 'G', 'H'].forEach((col) => (ws.getCell(col + r).alignment = { horizontal: 'center' }));
+        }
         const head = ['Name', 'Collection Date', 'Address', 'Phone', 'N/bags', 'Status', 'Notes', 'Charity'];
         head.forEach((h, i) => {
           const cell = ws.getCell(hr, i + 2);
@@ -5224,8 +4716,10 @@
             pattern: 'solid',
             fgColor: { argb: r.status === 'done' ? 'FFFFFF00' : 'FFF4CCCC' },
           };
+          if (r.status === 'done' && vals[4] == null) ws.getCell(n, 6).fill = XLSX_NO_BAGS_FILL;
           ws.getCell(n, 8).alignment = { wrapText: true, vertical: 'top' };
         });
+        const noBags = rows.filter((r) => r.status === 'done' && xlsxBags(r) == null).length;
         ws.autoFilter = { from: { row: hr, column: 2 }, to: { row: last, column: 9 } };
         ws.views = [{ state: 'frozen', ySplit: hr }];
         ws.pageSetup = { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
@@ -5240,6 +4734,8 @@
           URL.revokeObjectURL(a.href);
           a.remove();
         }, 1000);
+        if (!silent && noBags) toast(c.name + ': ' + T('без числа мешков ') + noBags + T(' — подсвечены в N/bags'));
+        return noBags;
       }
       async function monthAllXlsx() {
         await ensureMonth();
@@ -5249,370 +4745,13 @@
           return;
         }
         toast(T('Готовлю Excel…'));
+        let noBags = 0;
         for (const c of cats) {
-          await monthXlsx(c.src, true);
+          noBags += (await monthXlsx(c.src, true)) || 0;
           await new Promise((r) => setTimeout(r, 600));
         }
+        if (noBags) toast(T('Без числа мешков ') + noBags + T(' — подсвечены в N/bags'));
       }
-      async function monthAllPdf() {
-        await ensureMonth();
-        const cats = monthCats('en').filter((c) => c.done.length || c.notDone.length);
-        if (!cats.length) {
-          toast(T('Нет данных за этот месяц'));
-          return;
-        }
-        toast(T('Готовлю PDF…'));
-        for (const c of cats) {
-          await monthPdf(c.src, true);
-          await new Promise((r) => setTimeout(r, 600));
-        }
-      }
-
-      /* Незавершённые сборы charity за месяц — ТОЛЬКО счётчики.
-   Партнёрский отчёт по договорённости идёт без перечня адресов. */
-      function crProblems(ym, charity) {
-        const src = document.getElementById('cr-source').value;
-        const list = ADDR.filter(
-          (a) =>
-            a.kind !== 'bank' &&
-            (a.date || '').slice(0, 7) === ym &&
-            crName(a) === charity &&
-            (!src || C.sourceOf(a) === src) &&
-            !removedByOperator(a),
-        );
-        const noanswer = list.filter((a) => a.status === 'noanswer').length;
-        const problem = list.filter((a) => a.status === 'problem').length;
-        const cancelled = list.filter((a) => a.status === 'cancelled').length;
-        return { noanswer, problem, cancelled, total: noanswer + problem + cancelled };
-      }
-
-      /* ---------- отчёты партнёру по charity ---------- */
-      const SRC_EN = {
-        subnex_website: 'Subnex website',
-        partner_email: 'Partner email',
-        partner_whatsapp: 'Partner WhatsApp',
-        missing: 'Missing collections',
-      };
-      const BOX_L = {
-        hLineWidth: () => 0.7,
-        vLineWidth: () => 0.7,
-        hLineColor: () => BRAND.line,
-        vLineColor: () => BRAND.line,
-        paddingLeft: () => 11,
-        paddingRight: () => 11,
-        paddingTop: () => 9,
-        paddingBottom: () => 10,
-        fillColor: () => BRAND.soft,
-      };
-      const tableL = (n) => ({
-        hLineWidth: () => 0.4,
-        vLineWidth: () => 0,
-        hLineColor: () => BRAND.line,
-        paddingTop: () => 6,
-        paddingBottom: () => 6,
-        paddingLeft: () => 8,
-        paddingRight: () => 8,
-        fillColor: (i) => (i === 0 ? BRAND.ink : i === n - 1 ? BRAND.soft : i % 2 ? null : '#FAFAF7'),
-      });
-      const bagsEN = (a) => {
-        const raw = a.bags_text ? String(a.bags_text).trim() : a.bags ? String(a.bags) : '';
-        return raw ? raw.replace(/\s*(?:to|-|–)\s*/i, ' – ') + ' bags' : '—';
-      };
-      const crName = (a) => (a.charity || '').trim() || T('Не указана');
-      /* В интерфейсе группа без charity называется по-русски, но отчёт уходит партнёру
-   на английском — и русское слово в строке Charity там выглядит ошибкой.
-   Заодно чинится имя файла: кириллица вырезалась целиком. */
-      const NO_CHARITY = T('Не указана');
-      const crEN = (g) => (g && g.charity === NO_CHARITY ? 'No charity specified' : g ? g.charity : '');
-      let CR_ROWS = [],
-        CRT = {},
-        CRT_OK = true;
-
-      function crGroups(ym, src) {
-        const list = ADDR.filter(
-          (a) => a.kind !== 'bank' && a.status === 'done' && (a.date || '').slice(0, 7) === ym && (!src || C.sourceOf(a) === src),
-        );
-        const map = new Map();
-        for (const a of list) {
-          const name = crName(a);
-          if (!map.has(name)) map.set(name, { charity: name, items: [], sources: new Set() });
-          const g = map.get(name);
-          g.items.push(a);
-          g.sources.add(C.sourceOf(a));
-        }
-        return [...map.values()]
-          .map((g) => {
-            g.items.sort((x, y) => (x.date || '').localeCompare(y.date || ''));
-            g.kg = Number(CRT[g.charity] && CRT[g.charity].kg) || 0;
-            return g;
-          })
-          .sort((a, b) => b.items.length - a.items.length || a.charity.localeCompare(b.charity));
-      }
-      async function loadCharityTotals(ym) {
-        try {
-          const { data, error } = await sb.rpc('subnex_reports', { p_action: 'list', p_data: { ym } });
-          if (error) throw error;
-          CRT = {};
-          (data.totals || []).forEach((t) => {
-            CRT[t.charity] = { kg: Number(t.kg) || 0, note: t.note || '' };
-          });
-          CRT_OK = true;
-        } catch (e) {
-          CRT = {};
-          CRT_OK = false;
-        }
-      }
-      async function renderCharity() {
-        const mEl = document.getElementById('cr-month');
-        if (!mEl.value) mEl.value = ymNow();
-        const ym = mEl.value,
-          src = document.getElementById('cr-source').value;
-        await loadCharityTotals(ym);
-        const warn = document.getElementById('cr-warn');
-        warn.hidden = CRT_OK;
-        if (!CRT_OK)
-          warn.textContent = T(
-            'Вес пока не сохраняется — выполните sql/14_charity_reports.sql в Supabase. Списки и PDF работают и без него.',
-          );
-        CR_ROWS = crGroups(ym, src);
-        const tb = document.getElementById('cr-tbody');
-        if (!CR_ROWS.length) {
-          tb.innerHTML = `<tr><td colspan="5" class="empty">${T('За этот месяц выполненных сборов нет')}</td></tr>`;
-          return;
-        }
-        const totN = CR_ROWS.reduce((t, g) => t + g.items.length, 0),
-          totKg = CR_ROWS.reduce((t, g) => t + g.kg, 0);
-        tb.innerHTML =
-          CR_ROWS.map(
-            (g, i) =>
-              `<tr><td><b>${esc(g.charity)}</b><div class="muted small">${T('последний сбор')} ${esc(dayShort(g.items[g.items.length - 1].date))}</div></td>` +
-              `<td>${[...g.sources].map((x) => '<span class="chip ghost">' + esc(C.sourceNames[x] || x) + '</span>').join(' ')}</td>` +
-              `<td class="num"><b>${g.items.length}</b></td>` +
-              `<td><input class="field" type="number" min="0" step="0.1" inputmode="decimal" style="width:110px" value="${g.kg || ''}" placeholder="${T('кг')}" data-kg="${i}"${CRT_OK ? '' : ' disabled'}></td>` +
-              `<td style="text-align:right"><button class="btn btn-sm" data-crpdf="${i}">PDF</button></td></tr>`,
-          ).join('') +
-          `<tr class="total"><td>${T('Всего')}</td><td></td><td class="num">${totN}</td><td id="cr-total-kg">${totKg ? totKg.toFixed(1) + T(' кг') : '—'}</td><td></td></tr>`;
-      }
-      async function saveCharityKg(i, value) {
-        const g = CR_ROWS[i];
-        if (!g) return;
-        const kg = Math.max(0, Math.round((Number(value) || 0) * 10) / 10);
-        try {
-          const { error } = await sb.rpc('subnex_reports', {
-            p_action: 'save',
-            p_data: { ym: document.getElementById('cr-month').value || ymNow(), charity: g.charity, kg: String(kg) },
-          });
-          if (error) throw error;
-          CRT[g.charity] = { kg, note: (CRT[g.charity] || {}).note || '' };
-          g.kg = kg;
-          const cell = document.getElementById('cr-total-kg');
-          if (cell) {
-            const t = CR_ROWS.reduce((s, x) => s + x.kg, 0);
-            cell.textContent = t ? t.toFixed(1) + T(' кг') : '—';
-          }
-          toast(T('Вес сохранён: ') + g.charity);
-        } catch (e) {
-          toast(Ops.error(e));
-        }
-      }
-      document.getElementById('cr-tbody').addEventListener('change', (e) => {
-        const el = e.target.closest('input[data-kg]');
-        if (el) saveCharityKg(Number(el.dataset.kg), el.value);
-      });
-      document.getElementById('cr-tbody').addEventListener('click', (e) => {
-        const b = e.target.closest('button[data-crpdf]');
-        if (b) charityPdf(CR_ROWS[Number(b.dataset.crpdf)]);
-      });
-
-      async function charityPdf(g, silent) {
-        if (!g || !g.items.length) {
-          toast(T('Нет данных за этот месяц'));
-          return;
-        }
-        const ym = document.getElementById('cr-month').value || ymNow();
-        if (!silent) toast(T('Готовлю PDF…'));
-        const kg = Number((CRT[g.charity] || {}).kg) || 0;
-        const body = [
-          { text: 'Monthly collection report', style: 'h1' },
-          {
-            text: 'Household collections carried out by Subnex Group for this charity during the period below.',
-            margin: [0, 0, 0, 14],
-            color: '#3A3A38',
-          },
-        ];
-        body.push(
-          kvRow([
-            ['Charity', crEN(g)],
-            ['Period', ymLabel(ym)],
-            ['Report issued', ukDate(todayStr())],
-          ]),
-        );
-        const boxes = [
-          {
-            stack: [
-              { text: 'COLLECTIONS', style: 'lbl' },
-              { text: String(g.items.length), fontSize: 19, bold: true, margin: [0, 3, 0, 0] },
-            ],
-          },
-          {
-            stack: [
-              { text: 'TOTAL COLLECTED', style: 'lbl' },
-              { text: kg ? kg.toFixed(1) + ' kg' : '—', fontSize: 19, bold: true, color: BRAND.dgreen, margin: [0, 3, 0, 0] },
-            ],
-          },
-          {
-            stack: [
-              { text: 'AVERAGE PER COLLECTION', style: 'lbl' },
-              { text: kg ? (kg / g.items.length).toFixed(1) + ' kg' : '—', fontSize: 19, bold: true, margin: [0, 3, 0, 0] },
-            ],
-          },
-        ];
-        body.push({ table: { widths: boxes.map(() => '*'), body: [boxes] }, layout: BOX_L, margin: [0, 4, 0, 0] });
-        body.push({
-          text: 'Weights are recorded at our sorting facility after collection and cover the whole period shown above.',
-          style: 'note',
-          margin: [0, 10, 0, 0],
-        });
-        const pb = crProblems(ym, g.charity);
-        if (pb.total) {
-          body.push({ text: 'Collections not completed', style: 'sec' });
-          const pr = [
-            [
-              { text: 'REASON', style: 'th' },
-              { text: 'COUNT', style: 'th', alignment: 'right' },
-            ],
-          ];
-          if (pb.noanswer) pr.push(['No one home at the agreed time', { text: String(pb.noanswer), alignment: 'right' }]);
-          if (pb.problem) pr.push(['Could not collect — problem at the address', { text: String(pb.problem), alignment: 'right' }]);
-          if (pb.cancelled) pr.push(['Cancelled before collection', { text: String(pb.cancelled), alignment: 'right' }]);
-          pr.push([
-            { text: 'Total', bold: true },
-            { text: String(pb.total), alignment: 'right', bold: true },
-          ]);
-          body.push({ table: { widths: ['*', 'auto'], body: pr }, layout: tableL(pr.length), margin: [0, 4, 0, 0] });
-          body.push({
-            text: 'Individual addresses are not listed in this report. Ask us and we will confirm any single collection.',
-            style: 'note',
-            margin: [0, 6, 0, 0],
-          });
-        }
-        body.push({
-          table: {
-            widths: ['*'],
-            body: [
-              [
-                {
-                  stack: [
-                    { text: 'Questions about this report?', bold: true, margin: [0, 0, 0, 3] },
-                    {
-                      text: 'Reply to this email or call us and we will check any collection made for you in this period.',
-                      color: '#3A3A38',
-                    },
-                  ],
-                },
-              ],
-            ],
-          },
-          layout: {
-            hLineWidth: () => 0,
-            vLineWidth: (i) => (i === 0 ? 2.5 : 0),
-            vLineColor: () => BRAND.green,
-            paddingLeft: () => 11,
-            paddingRight: () => 11,
-            paddingTop: () => 10,
-            paddingBottom: () => 10,
-            fillColor: () => BRAND.soft,
-          },
-          margin: [0, 10, 0, 0],
-        });
-        const doc = pdfShell('Subnex Group Ltd  ·  Collection report  ·  ' + crEN(g) + '  ·  ' + ymLabel(ym));
-        doc.content = body;
-        doc.info = { title: 'Subnex collection report — ' + crEN(g) + ' — ' + ymLabel(ym), author: 'Subnex Group Ltd' };
-        const fname = 'Subnex-' + (crEN(g) || 'report').replace(/[^\w\-]+/g, '-').replace(/^-|-$/g, '') + '-' + ym + '.pdf';
-        return new Promise((res) => pdfMake.createPdf(doc).download(fname, res));
-      }
-      async function allCharityPdf() {
-        if (!CR_ROWS.length) {
-          toast(T('Нет данных за этот месяц'));
-          return;
-        }
-        toast(T('Готовлю PDF…'));
-        for (const g of CR_ROWS) {
-          await charityPdf(g, true);
-          await new Promise((r) => setTimeout(r, 600));
-        }
-      }
-      async function charitySummaryPdf() {
-        if (!CR_ROWS.length) {
-          toast(T('Нет данных за этот месяц'));
-          return;
-        }
-        const ym = document.getElementById('cr-month').value || ymNow();
-        toast(T('Готовлю PDF…'));
-        const totN = CR_ROWS.reduce((s, g) => s + g.items.length, 0),
-          totKg = CR_ROWS.reduce((s, g) => s + g.kg, 0);
-        const body = [
-          { text: 'Internal summary — ' + ymLabel(ym), style: 'h1' },
-          { text: 'Door-to-door collections by charity. Not for distribution.', margin: [0, 0, 0, 14], color: '#3A3A38' },
-        ];
-        body.push({
-          table: {
-            widths: ['*', '*', '*'],
-            body: [
-              [
-                {
-                  stack: [
-                    { text: 'CHARITIES', style: 'lbl' },
-                    { text: String(CR_ROWS.length), fontSize: 19, bold: true, margin: [0, 3, 0, 0] },
-                  ],
-                },
-                {
-                  stack: [
-                    { text: 'COLLECTIONS', style: 'lbl' },
-                    { text: String(totN), fontSize: 19, bold: true, margin: [0, 3, 0, 0] },
-                  ],
-                },
-                {
-                  stack: [
-                    { text: 'TOTAL COLLECTED', style: 'lbl' },
-                    { text: totKg ? totKg.toFixed(1) + ' kg' : '—', fontSize: 19, bold: true, color: BRAND.dgreen, margin: [0, 3, 0, 0] },
-                  ],
-                },
-              ],
-            ],
-          },
-          layout: BOX_L,
-        });
-        body.push({ text: 'By charity', style: 'sec' });
-        const sr = [
-          [
-            { text: 'CHARITY', style: 'th' },
-            { text: 'SOURCE', style: 'th' },
-            { text: 'COLL.', style: 'th', alignment: 'right' },
-            { text: 'COLLECTED', style: 'th', alignment: 'right' },
-          ],
-        ];
-        CR_ROWS.forEach((g) =>
-          sr.push([
-            g.charity,
-            [...g.sources].map((x) => SRC_EN[x] || x).join(', '),
-            { text: String(g.items.length), alignment: 'right' },
-            { text: g.kg ? g.kg.toFixed(1) + ' kg' : '—', alignment: 'right', bold: true },
-          ]),
-        );
-        sr.push([
-          { text: 'Total', bold: true },
-          '',
-          { text: String(totN), alignment: 'right', bold: true },
-          { text: totKg ? totKg.toFixed(1) + ' kg' : '—', alignment: 'right', bold: true },
-        ]);
-        body.push({ table: { headerRows: 1, widths: ['*', 'auto', 'auto', 'auto'], body: sr }, layout: tableL(sr.length) });
-        const doc = pdfShell('Subnex Group Ltd  ·  Internal summary  ·  ' + ymLabel(ym));
-        doc.content = body;
-        doc.info = { title: 'Subnex internal summary — ' + ymLabel(ym), author: 'Subnex Group Ltd' };
-        pdfMake.createPdf(doc).download('Subnex-INTERNAL-charity-' + ym + '.pdf');
-      }
-
       /* ---------- экспорт ---------- */
       function exportRows() {
         const from = document.getElementById('ex-from').value,

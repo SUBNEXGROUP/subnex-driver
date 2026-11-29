@@ -88,8 +88,8 @@
 
 /* ---------- Словарь EN: русский текст → английский ---------- */
 Object.assign((typeof window === 'undefined' ? globalThis : window).SubnexI18n.EN, {
-  'Сначала выполненные, затем проблемы, закрытые и запланированные. Ждущие ответа берутся из текущей очереди и от месяца не зависят, остальное — за выбранный месяц: дата сбора, а у закрытых — дата закрытия. PDF и CSV всегда по-английски, в CSV — все поля.':
-    'Completed first, then problems, closed and scheduled. Those awaiting a reply come from the current queue and do not depend on the month; the rest is for the chosen month: the collection date, or the closing date for closed requests. PDF and CSV are always in English; the CSV has every field.',
+  'Сначала выполненные, затем проблемы, закрытые и запланированные. Ждущие ответа берутся из текущей очереди и от месяца не зависят, остальное — за выбранный месяц: дата сбора, а у закрытых — дата закрытия.':
+    'Completed first, then problems, closed and scheduled. Those awaiting a reply come from the current queue and do not depend on the month; the rest is for the chosen month: the collection date, or the closing date for closed requests.',
   'SMS: ': 'SMS: ',
   'дата предложена автоматически': 'date offered automatically',
   предложено: 'offered',
@@ -1689,12 +1689,12 @@ Object.assign((typeof window === 'undefined' ? globalThis : window).SubnexI18n.E
   'Приём заявок': 'Intake',
   /* Отчёты → Итоги месяца */
   'Итоги месяца': 'Month summary',
-  'Месяц работы: все адреса по категориям, сборы по charity для партнёров и вывозы для хостов контейнеров':
-    'The month’s work: every address by category, charity collections for partners and pickups for bank hosts',
-  'PDF по всем категориям': 'PDF for all categories',
-  'Таблица за месяц (CSV для Excel)': 'Month table (CSV for Excel)',
-  'Сделано — адреса, где мешки забрали; считаются по дате сбора. Не сделано — никого не было дома, проблема на адресе или заявка закрыта (по дате закрытия). Заявки, убранные вами как ошибка ввода, не считаются. PDF, Excel и CSV всегда по-английски.':
-    'Done — addresses where the bags were collected, counted by collection date. Not done — no one home, a problem at the address, or the request was closed (counted by closing date). Requests you removed as entry mistakes are not counted. PDF, Excel and CSV are always in English.',
+  'Месяц работы: Excel по каждому типу заявок, журнал адресов и вывозы для хостов контейнеров':
+    'The month’s work: Excel for each request type, the address log and pickups for bank hosts',
+  'Сделано — адреса, где мешки забрали; считаются по дате сбора. Не сделано — никого не было дома, проблема на адресе или заявка закрыта (по дате закрытия). Заявки, убранные вами как ошибка ввода, не считаются. Excel всегда по-английски.':
+    'Done — addresses where the bags were collected, counted by collection date. Not done — no one home, a problem at the address, or the request was closed (counted by closing date). Requests you removed as entry mistakes are not counted. Excel is always in English.',
+  'В Excel сверху — сводка по charity: Collected, Not collected, Bags (мешки сделанных адресов) и Weight (kg) — мешки × 4 кг. Сделанный адрес без числа мешков подсвечен в N/bags: впишите число в Excel — сводка пересчитается сама.':
+    'At the top of each Excel file is a summary by charity: Collected, Not collected, Bags (bags from collected addresses) and Weight (kg) — bags × 4 kg. A collected address with no bag count is highlighted in N/bags: type the number in Excel and the summary recalculates.',
   'Сделано адресов за месяц': 'Addresses done this month',
   'не сделано: ': 'not done: ',
   ' · впереди: ': ' · ahead: ',
@@ -1721,6 +1721,9 @@ Object.assign((typeof window === 'undefined' ? globalThis : window).SubnexI18n.E
   'Excel партнёрам (по категориям)': 'Excel for partners (by category)',
   'Excel по всем категориям': 'Excel — all categories',
   'Готовлю Excel…': 'Preparing Excel…',
+  'без числа мешков ': 'no bag count: ',
+  'Без числа мешков ': 'No bag count: ',
+  ' — подсвечены в N/bags': ' — highlighted in N/bags',
   'Не удалось загрузить Excel — проверьте интернет': 'Could not load Excel — check the internet connection',
   /* Маршрут дня: «от меня сейчас» */
   "Пересчитываю от текущей точки…": "Recalculating from the current location…",

@@ -137,7 +137,7 @@ const calls = (page, kind) => page.evaluate((k) => window.__calls.filter((c) => 
 
   await page.click('#nav button[data-page="reports"]');
   await wait(500);
-  ok('отчёты: партнёрам', /Shelter Cymru/.test(await page.textContent('#cr-tbody')));
+  ok('отчёты: Excel по категориям, вкладки «Партнёрам» нет', (await page.$$('#mo-tiles button[data-mo-xlsx]')).length === 4 && !(await page.$('#rp-charity')));
   await page.click('#rp-tabs button[data-sub="events"]');
   await wait(800);
   ok('отчёты: что случилось', /Выполнено|Запланировано/.test(await page.textContent('#ev-tbody')));

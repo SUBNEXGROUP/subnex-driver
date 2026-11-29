@@ -59,7 +59,7 @@ async function open(lang) {
   page.on('dialog', (d) => d.accept());
   await page.goto(base + 'admin.html#reports');
   await page.waitForSelector('#mo-tiles .tile', { timeout: 15000 });
-  await page.waitForFunction(() => document.querySelectorAll('#mo-cats [data-mo-cat]').length === 4, null, { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelectorAll('#mo-tiles [data-mo-cat]').length === 4, null, { timeout: 15000 });
   return { page, errors };
 }
 
@@ -73,62 +73,18 @@ async function open(lang) {
   ok('ru: Partner WhatsApp — 1', /partner whatsapp 1 не сделано: 0/.test(tiles[2]), tiles[2]);
   ok('ru: Missing — 1', /missing collections 1/.test(tiles[3]), tiles[3]);
   ok('ru: SUBNEX — 1 сделан, 1 закрыт', /subnex collections 1 не сделано: 1/.test(tiles[4]), tiles[4]);
-  const email = await page.innerText('[data-mo-cat="partner_email"]');
-  ok(
-    'ru: в Partner Email адрес, charity, клиент, заметка',
-    /1 Email Street/.test(email) &&
-      /Shelter Cymru/.test(email) &&
-      /Ann Email/.test(email) &&
-      /ann@example\.com/.test(email) &&
-      /Knock loudly/.test(email),
-    email.slice(0, 400),
-  );
-  ok('ru: время сбора показано', /10:15|09:15/.test(email));
-  ok('ru: две миниатюры фото', (await page.$$('[data-mo-cat="partner_email"] tbody img')).length === 2);
-  ok('ru: убранная оператором заявка не в отчёте', !/Removed Road/.test(await page.innerText('#mo-cats')));
-  await page.click('[data-mo-cat="partner_email"] summary');
-  ok(
-    'ru: несделанный показан с итогом',
-    /2 Email Street[\s\S]*Не открыли дверь/.test(await page.innerText('[data-mo-cat="partner_email"]')),
-  );
-  await page.click('[data-mo-cat="subnex_website"] summary');
-  const sub = await page.innerText('[data-mo-cat="subnex_website"]');
-  ok('ru: закрытая заявка SUBNEX с причиной', /Клиент отменил сбор/.test(sub), sub.slice(0, 300));
-
-  await page.click('[data-mo-pdf="partner_email"]');
-  await page.waitForFunction(() => (window.__pdfs || []).length === 1, null, { timeout: 15000 });
-  const pdf = await page.evaluate(() => {
-    const p = window.__pdfs[0];
-    return { name: p.name, orient: p.doc.pageOrientation, json: JSON.stringify(p.doc.content) };
-  });
-  ok('pdf: имя файла', /^Subnex-Partner-Email-\d{4}-\d{2}\.pdf$/.test(pdf.name), pdf.name);
-  ok('pdf: альбомный', pdf.orient === 'landscape');
-  ok('pdf: по-английски, без кириллицы', !/[А-Яа-яЁё]/.test(pdf.json), pdf.json.match(/.{30}[А-Яа-яЁё].{30}/)?.[0]);
-  ok(
-    'pdf: адрес, клиент, charity, заметка',
-    /1 Email Street/.test(pdf.json) && /Ann Email/.test(pdf.json) && /Shelter Cymru/.test(pdf.json) && /Knock loudly/.test(pdf.json),
-  );
-  ok('pdf: разделы сделанных и несделанных', /Addresses collected · 1/.test(pdf.json) && /Collections not completed · 1/.test(pdf.json));
-  ok('pdf: чужие категории не попали', !/Whatsapp Road|Site Avenue|Missing Lane/.test(pdf.json));
-
-  await page.evaluate(() => (window.__pdfs = []));
-  await page.click('button[onclick="monthAllPdf()"]');
-  await page.waitForFunction(() => (window.__pdfs || []).length === 4, null, { timeout: 20000 });
-  ok(
-    'pdf: «по всем категориям» — 4 файла',
-    (await page.evaluate(() => window.__pdfs.map((p) => p.name).join(','))).split(',').length === 4,
-  );
-
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('button[onclick="monthCsv(\'\')"]')]);
-  const csv = fs.readFileSync(await dl.path(), 'utf8');
-  const lines = csv.trim().split(/\r\n/);
-  ok('csv: 6 адресов + заголовок', lines.length === 7, String(lines.length));
-  ok(
-    'csv: первая колонка — категория, есть ссылки на фото',
-    /^﻿?Category;/.test(lines[0]) && /Photos/.test(lines[0]) && /data:,x/.test(csv),
-    lines[0],
-  );
-  ok('csv: без кириллицы', !/[А-Яа-яЁё]/.test(csv));
+  /* 29.11: в «Отчётах» по адресам остались только Excel по категориям; PDF, CSV и вкладка «Партнёрам» убраны. */
+  const rep = await page.innerHTML('section[data-page="reports"]');
+  ok('ru: у каждой категории кнопка Excel', (await page.$$('#mo-tiles button[data-mo-xlsx]')).length === 4);
+  ok('ru: нет PDF и CSV по адресам', !/monthAllPdf|monthCsv|data-mo-pdf|data-mo-csv|eventsPdf|eventsCsv|allCharityPdf|charitySummaryPdf/.test(rep));
+  ok('ru: вкладки «Партнёрам» нет', !(await page.$('#rp-charity')) && !(await page.$('#rp-tabs [data-sub="charity"]')));
+  ok('ru: таблиц адресов на экране нет', !(await page.$('#mo-tiles table, #mo-cats')));
+  await page.click('#rp-tabs [data-sub="events"]');
+  await page.waitForSelector('#rp-events:not([hidden])');
+  ok('ru: «Что случилось» на месте', await page.isVisible('#ev-tbody'));
+  await page.click('#rp-tabs [data-sub="hosts"]');
+  ok('ru: «Хостам» (контейнеры) на месте', await page.isVisible('#rp-hosts') && (await page.$('button[onclick="allHostPdf()"]')) !== null);
+  await page.click('#rp-tabs [data-sub="month"]');
   if (haveExcel) {
     const ExcelJS = createRequire(excelJsPath)(excelJsPath);
     const readX = async (src) => {
@@ -137,21 +93,43 @@ async function open(lang) {
       await wb.xlsx.load(fs.readFileSync(await d.path()));
       const ws = wb.getWorksheet('Collections');
       const grid = [];
-      ws.eachRow((row, n) => (grid[n] = row.values.map((v) => (v && typeof v === 'object' && 'result' in v ? v.result : v))));
-      return { name: d.suggestedFilename(), grid };
+      /* Читатель ExcelJS теряет нулевой результат формулы (в файле <v>0</v> есть), поэтому формула без result — это 0. */
+      ws.eachRow((row, n) => (grid[n] = row.values.map((v) => (v && typeof v === 'object' && 'formula' in v ? (v.result ?? 0) : v))));
+      const f = (r, c) => ws.getCell(r, c).formula;
+      const fill = (r, c) => ws.getCell(r, c).fill?.fgColor?.argb;
+      return { name: d.suggestedFilename(), grid, f, fill };
     };
     const em = await readX('partner_email');
     const hr = em.grid.findIndex((r) => r && r.includes('Name'));
     const head = em.grid[hr];
-    ok('xlsx: колонки без «Bags collected»', head.join('|') === '||Name|Collection Date|Address|Phone|N/bags|Status|Notes|Charity', head.join('|'));
+    ok('xlsx: колонки таблицы прежние', head.join('|') === '||Name|Collection Date|Address|Phone|N/bags|Status|Notes|Charity', head.join('|'));
     const rowOf = (g, t) => g.find((r) => r && r.some((v) => typeof v === 'string' && v.includes(t)));
     ok('xlsx: N/bags = отметка водителя (6, не «4 to 10»)', rowOf(em.grid, '1 Email Street')?.[6] === 6, JSON.stringify(rowOf(em.grid, '1 Email Street')));
     ok('xlsx: у несделанного мешков нет', rowOf(em.grid, '2 Email Street')?.[6] == null);
-    ok('xlsx: в сводке нет колонки мешков', !em.grid[2]?.includes('Bags') && rowOf(em.grid.slice(0, hr), 'Shelter Cymru')?.[8] == null, JSON.stringify(em.grid.slice(1, hr)));
+    ok('xlsx: сводка — Collected · Not collected · Bags · Weight (kg) · Charity', em.grid[2]?.slice(4, 10).join('|') === 'Addresses|Collected|Not collected|Bags|Weight (kg)|Charity', JSON.stringify(em.grid[2]));
+    const sh = rowOf(em.grid.slice(0, hr), 'Shelter Cymru');
+    ok('xlsx: Shelter Cymru — 1 сделан, 1 нет, 6 мешков (несделанный не считается), 24 кг', sh?.slice(5, 9).join('|') === '1|1|6|24', JSON.stringify(sh));
+    const tot = rowOf(em.grid.slice(0, hr), 'Total');
+    ok('xlsx: Total — 1 / 1 / 6 / 24', tot?.slice(5, 9).join('|') === '1|1|6|24', JSON.stringify(tot));
+    const shR = em.grid.findIndex((r) => r === sh);
+    const totR = em.grid.findIndex((r) => r === tot);
+    ok(
+      'xlsx: в сводке формулы — SUMIFS по N/bags, вес = Bags×4',
+      /^SUMIFS\(\$F\$\d+:\$F\$\d+,\$G\$\d+:\$G\$\d+,"Collected",\$I\$\d+:\$I\$\d+,I\d+\)$/.test(em.f(shR, 7)) &&
+        em.f(shR, 8) === `G${shR}*4` &&
+        em.f(totR, 8) === `SUM(H3:H${totR - 1})`,
+      [em.f(shR, 7), em.f(shR, 8), em.f(totR, 8)].join(' · '),
+    );
+    ok('xlsx: адрес с мешками не подсвечен', !em.fill(em.grid.findIndex((r) => r === rowOf(em.grid, '1 Email Street')), 6));
     const wa = await readX('partner_whatsapp');
     ok('xlsx: без отметки — число из заявки (8)', rowOf(wa.grid, '3 Whatsapp Road')?.[6] === 8, JSON.stringify(rowOf(wa.grid, '3 Whatsapp Road')));
+    const kw = rowOf(wa.grid, 'Kidney Wales');
+    ok('xlsx: Kidney Wales — 8 мешков, 32 кг', kw?.[7] === 8 && kw?.[8] === 32, JSON.stringify(kw));
     const mi = await readX('missing');
-    ok('xlsx: нет ни отметки, ни заявки — пусто', rowOf(mi.grid, '4 Missing Lane')?.[6] == null, JSON.stringify(rowOf(mi.grid, '4 Missing Lane')));
+    const miR = mi.grid.findIndex((r) => r === rowOf(mi.grid, '4 Missing Lane'));
+    ok('xlsx: нет ни отметки, ни заявки — пусто', mi.grid[miR]?.[6] == null, JSON.stringify(mi.grid[miR]));
+    ok('xlsx: пустые мешки у сделанного подсвечены', mi.fill(miR, 6) === 'FFFFC000', String(mi.fill(miR, 6)));
+    ok('xlsx: без мешков — 0 кг в сводке', rowOf(mi.grid.slice(0, miR), 'Total')?.slice(7, 9).join('|') === '0|0', JSON.stringify(rowOf(mi.grid.slice(0, miR), 'Total')));
     const files = [];
     page.on('download', (d) => files.push(d.suggestedFilename()));
     await page.click('button[onclick="monthAllXlsx()"]');
@@ -167,7 +145,8 @@ async function open(lang) {
   ok(
     'en: подписи по-английски',
     /Addresses done this month/.test(t) &&
-      /Month summary|PDF for all categories/.test(await page.innerText('section[data-page="reports"]')),
+      /Month summary/.test(await page.innerText('section[data-page="reports"]')) &&
+      /Weight \(kg\)/.test(t),
     t.slice(0, 200),
   );
   ok('en: на вкладке нет кириллицы', !/[А-Яа-яЁё]/.test(t), t.match(/.{20}[А-Яа-яЁё].{20}/)?.[0]);
