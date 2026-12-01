@@ -440,6 +440,20 @@
           return { data: { zones }, error: null };
         }
         if (name === 'subnex_intake_admin') return { data: { tokens: [{ id: 'tk1', name: 'Почта партнёра', active: true, tail: 'f3b', driver: 'Kostia', used_count: 12, created_rows: 30, last_used_at: new Date().toISOString() }], recent: [] }, error: null };
+        if (name === 'subnex_report_weights') {
+          log('rpc', 'subnex_report_weights.' + args.p_action, args.p_data);
+          const W = (window.__reportWeights = window.__reportWeights || {});
+          const ym = args.p_data.ym;
+          if (args.p_action === 'save') {
+            const kg = Math.round(Number(args.p_data.kg || 0));
+            if (kg > 0) W[ym + '|' + args.p_data.source] = kg;
+            else delete W[ym + '|' + args.p_data.source];
+          }
+          const weights = Object.entries(W)
+            .filter(([k]) => k.startsWith(ym + '|'))
+            .map(([k, kg]) => ({ source: k.split('|')[1], kg, updated_at: new Date().toISOString() }));
+          return { data: { ym, weights }, error: null };
+        }
         if (name === 'subnex_reports') {
           log('rpc', 'subnex_reports.' + args.p_action, args.p_data);
           if (args.p_action === 'log') {

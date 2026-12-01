@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="subnex-ui.css?v=20260929-chat" />
     <link rel="stylesheet" href="ops-chat.css?v=20260929-chat" />
     <link rel="stylesheet" href="ops-dispatch.css?v=20261014-noreply" />
-    <script src="i18n.js?v=20261129-excel"></script>
+    <script src="i18n.js?v=20261201-weight"></script>
     <script src="ops-chat.js?v=20261012-2h"></script>
     <script src="ops-dispatch-core.js?v=20261116-target"></script>
     <script src="ops-dispatch.js?v=20261117-health"></script>
@@ -617,8 +617,16 @@
               закрыта (по дате закрытия). Заявки, убранные вами как ошибка ввода, не считаются. Excel всегда по-английски.
             </div>
             <div class="muted small">
-              В Excel сверху — сводка по charity: Collected, Not collected, Bags (мешки сделанных адресов) и Weight (kg) — мешки × 4 кг.
-              Сделанный адрес без числа мешков подсвечен в N/bags: впишите число в Excel — сводка пересчитается сама.
+              В Excel сверху — сводка по charity: Collected, Not collected, Bags (мешки сделанных адресов) и Weight (kg).
+            </div>
+            <div class="muted small">
+              Partner Email и Partner WhatsApp: впишите на плитке вес за месяц — в Excel он поделится между charity по мешкам, целыми кг,
+              в сумме ровно вписанный вес. Пока вес не вписан, колонка Weight (kg) пустая. Адресу без числа мешков подставляется среднее
+              по категории за месяц.
+            </div>
+            <div class="muted small">
+              SUBNEX и Missing Collections: Weight (kg) — мешки × 4 кг. Адрес без числа мешков подсвечен в N/bags: впишите число в Excel —
+              сводка пересчитается сама.
             </div>
           </div>
           <div id="rp-events" hidden class="stack">
@@ -4511,15 +4519,31 @@
       /* ---------- Итоги месяца: плитки по категориям + Excel ----------
          Источник — полный журнал месяца с сервера (monthLog): сделанные по дате сбора,
          закрытые — по дате закрытия. С 29.11 на экране только счётчики и кнопки Excel —
-         таблицы адресов, PDF и CSV убраны по решению Кости. */
+         таблицы адресов, PDF и CSV убраны по решению Кости.
+         С 01.12 у Partner Email и Partner WhatsApp на плитке поле «вес за месяц» (миграция 113,
+         subnex_report_weights): Excel делит этот вес между charity по мешкам целыми кг. */
       const MO_CATS = ['partner_email', 'partner_whatsapp', 'missing', 'subnex_website'];
+      const MO_WEIGHT_CATS = ['partner_email', 'partner_whatsapp'];
       const MO_NOT_DONE = new Set(['noanswer', 'problem', 'cancelled']);
-      let MO = { ym: '', rows: [] };
+      let MO = { ym: '', rows: [], weights: {}, weightsOk: false };
 
+      async function monthWeights(ym) {
+        try {
+          const { data, error } = await sb.rpc('subnex_report_weights', { p_action: 'list', p_data: { ym } });
+          if (error) throw error;
+          const w = {};
+          (data.weights || []).forEach((x) => (w[x.source] = Number(x.kg) || 0));
+          return { weights: w, ok: true };
+        } catch (e) {
+          return { weights: {}, ok: false };
+        }
+      }
       async function loadMonth(ym) {
-        const log = (await monthLog(ym)).filter((r) => !removedByOperator(r));
-        const rows = log.filter((r) => r.status === 'done' || MO_NOT_DONE.has(r.status) || ['planned', 'new'].includes(r.status));
-        MO = { ym, rows };
+        const [log, wt] = await Promise.all([monthLog(ym), monthWeights(ym)]);
+        const rows = log
+          .filter((r) => !removedByOperator(r))
+          .filter((r) => r.status === 'done' || MO_NOT_DONE.has(r.status) || ['planned', 'new'].includes(r.status));
+        MO = { ym, rows, weights: wt.weights, weightsOk: wt.ok };
         return MO;
       }
       /* Разбивка месяца по категориям, на нужном языке. */
@@ -4548,24 +4572,84 @@
         tiles.innerHTML = `<div class="tile"><div class="foot"><span class="spin"></span> ${T('Собираю…')}</div></div>`;
         await loadMonth(ym);
         if ((document.getElementById('mo-month').value || ymNow()) !== ym) return;
+        drawMonth();
+      }
+      /* «3,87 кг на мешок» — подсказка под полем веса */
+      function moKgHint(src, c) {
+        const bags = monthBags(src, c.done).total;
+        const kg = MO.weights[src] || 0;
+        if (!bags) return T('мешков: 0');
+        const per = kg ? (kg / bags).toLocaleString(SubnexI18n.locale(), { maximumFractionDigits: 2 }) : '';
+        return T('мешков: ') + bags + (per ? ' · ' + per + T(' кг на мешок') : '');
+      }
+      function drawMonth() {
+        const tiles = document.getElementById('mo-tiles');
         const cats = monthCats(SubnexI18n.lang);
         const tot = cats.reduce((t, c) => t + c.done.length, 0),
           totNot = cats.reduce((t, c) => t + c.notDone.length, 0),
           totAhead = cats.reduce((t, c) => t + c.ahead, 0);
         const dl = '<svg class="ic"><use href="#i-dl" /></svg>';
+        const kgField = (c) =>
+          !MO_WEIGHT_CATS.includes(c.src)
+            ? ''
+            : `<label class="small muted" style="display:block;margin-top:10px">${T('Вес за месяц, кг')}` +
+              `<input type="number" class="field" min="0" step="1" inputmode="numeric" style="width:100%;margin-top:4px" data-mo-kg="${c.src}" value="${MO.weights[c.src] || ''}"${MO.weightsOk ? '' : ' disabled title="' + esc(T('Не удалось загрузить вес — обновите страницу')) + '"'} placeholder="${esc(T('не вписан'))}" /></label>` +
+              `<div class="foot" data-mo-kg-hint="${c.src}">${moKgHint(c.src, c)}</div>`;
         tiles.innerHTML =
           `<div class="tile brand"><div class="lab">${T('Сделано адресов за месяц')}</div><div class="val">${tot}</div><div class="foot">${T('не сделано: ')}${totNot}${totAhead ? T(' · впереди: ') + totAhead : ''}</div></div>` +
           cats
             .map(
               (c) =>
                 `<div class="tile${c.done.length ? ' ok' : ''}" data-mo-cat="${c.src}"><div class="lab">${esc(c.name)}</div><div class="val">${c.done.length}</div><div class="foot">${T('не сделано: ')}${c.notDone.length}${c.ahead ? T(' · впереди: ') + c.ahead : ''}</div>` +
+                kgField(c) +
                 `<button class="btn btn-sm" style="margin-top:10px" data-mo-xlsx="${c.src}"${c.done.length || c.notDone.length ? '' : ' disabled'}>${dl} Excel</button></div>`,
             )
             .join('');
       }
+      async function saveMonthKg(input) {
+        const src = input.dataset.moKg;
+        const ym = MO.ym;
+        const raw = String(input.value || '').trim();
+        const kg = raw === '' ? 0 : Math.round(Number(raw));
+        if (!Number.isFinite(kg) || kg < 0 || kg > 1000000) {
+          toast(T('Вес — целое число кг'));
+          input.value = MO.weights[src] || '';
+          return;
+        }
+        if (kg === (MO.weights[src] || 0)) {
+          input.value = kg || '';
+          return;
+        }
+        input.disabled = true;
+        try {
+          const { data, error } = await sb.rpc('subnex_report_weights', { p_action: 'save', p_data: { ym, source: src, kg: kg || '' } });
+          if (error) throw error;
+          if (MO.ym !== ym) return;
+          const w = {};
+          (data.weights || []).forEach((x) => (w[x.source] = Number(x.kg) || 0));
+          MO.weights = w;
+          input.value = w[src] || '';
+          toast(kg ? T('Вес сохранён: ') + kg + T(' кг') : T('Вес убран'));
+        } catch (e) {
+          input.value = MO.weights[src] || '';
+          toast(T('Не удалось сохранить вес: ') + (e.message || e));
+        } finally {
+          input.disabled = false;
+          const c = monthCats(SubnexI18n.lang).find((x) => x.src === src);
+          const hint = document.querySelector(`[data-mo-kg-hint="${src}"]`);
+          if (c && hint) hint.textContent = moKgHint(src, c);
+        }
+      }
       document.getElementById('mo-tiles').addEventListener('click', (e) => {
         const x = e.target.closest('button[data-mo-xlsx]');
         if (x) monthXlsx(x.dataset.moXlsx);
+      });
+      document.getElementById('mo-tiles').addEventListener('change', (e) => {
+        const inp = e.target.closest('input[data-mo-kg]');
+        if (inp) saveMonthKg(inp);
+      });
+      document.getElementById('mo-tiles').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target.matches('input[data-mo-kg]')) e.target.blur();
       });
       async function ensureMonth() {
         const ym = document.getElementById('mo-month').value || ymNow();
@@ -4577,8 +4661,12 @@
          N/bags — сколько мешков водитель реально забрал (bags_collected, миграция 81); если не отмечено на выполненном —
          число из заявки; у несделанных пусто. Status — что отметил водитель (Collected / Not home / Problem), Notes — его описание.
          Вверху — сводка по charity формулами (Collected / Not collected / Bags / Weight (kg)), чтобы итог пересчитывался при правке.
-         Bags — сумма N/bags сделанных адресов, Weight (kg) = Bags × 4 (решение Кости 29.11: мешок = 4 кг).
-         Сделанный адрес без числа мешков — ячейка N/bags пустая и подсвечена: Костя впишет число сам, сводка пересчитается. */
+         Bags — сумма N/bags сделанных адресов.
+         Partner Email и WhatsApp (решение Кости 30.11): Weight (kg) — вписанный на плитке вес за месяц, поделённый между charity
+         по мешкам целыми кг (в сумме ровно вписанный вес); не вписан — колонка пустая. Адрес без числа мешков получает среднее
+         по категории за месяц, округлённое до целого, без пометки.
+         SUBNEX и Missing Collections: Weight (kg) = Bags × 4 (решение 29.11); адрес без числа мешков — пусто и подсвечено,
+         Костя впишет число сам, сводка пересчитается. */
       const KG_PER_BAG = 4;
       const XLSX_NO_BAGS_FILL = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFC000' } };
       async function loadExcelJs() {
@@ -4601,6 +4689,32 @@
         const n = m ? Number(m[0]) : 0;
         return n > 0 ? n : null;
       };
+      /* Мешки сделанных адресов категории: отметка водителя → число из заявки → (Email/WhatsApp) среднее по категории. */
+      function monthBags(src, done) {
+        const known = done.map(xlsxBags).filter((n) => n != null);
+        const avg =
+          MO_WEIGHT_CATS.includes(src) && known.length ? Math.max(1, Math.round(known.reduce((a, b) => a + b, 0) / known.length)) : null;
+        const of = (r) => (r.status !== 'done' ? null : (xlsxBags(r) ?? avg));
+        const total = done.reduce((n, r) => n + (of(r) || 0), 0);
+        return { of, avg, total };
+      }
+      /* Целые кг по долям мешков: каждому floor(kg·bags/B), остаток — по одному кг самым большим остаткам.
+         Считается в целых числах, сумма ровно kg. bags — массив целых. Нет веса или мешков → null. */
+      function splitKg(kg, bags, keys) {
+        const B = bags.reduce((n, b) => n + b, 0);
+        if (!(kg > 0) || !(B > 0)) return null;
+        const parts = bags.map((b, i) => ({ i, kg: Math.floor((kg * b) / B), rest: (kg * b) % B, b, key: String(keys?.[i] ?? i) }));
+        let left = kg - parts.reduce((n, p) => n + p.kg, 0);
+        [...parts]
+          .sort((x, y) => y.rest - x.rest || y.b - x.b || x.key.localeCompare(y.key))
+          .forEach((p) => {
+            if (left > 0 && p.rest > 0) {
+              p.kg++;
+              left--;
+            }
+          });
+        return parts.map((p) => p.kg);
+      }
       const shortAddr = (t) =>
         String(t || '')
           .replace(/,?\s*[A-Z]{1,2}[0-9][A-Z0-9]?\s*[0-9][A-Z]{2}\s*$/i, '')
@@ -4645,7 +4759,11 @@
         const F = `$F$${first}:$F$${last}`,
           G = `$G$${first}:$G$${last}`,
           I = `$I$${first}:$I$${last}`;
-        const bagsOf = (list) => list.reduce((n, x) => n + (x.status === 'done' ? xlsxBags(x) || 0 : 0), 0);
+        const mb = monthBags(src, c.done);
+        const bagsOf = (list) => list.reduce((n, x) => n + (mb.of(x) || 0), 0);
+        const weighted = MO_WEIGHT_CATS.includes(src);
+        const monthKg = weighted ? MO.weights[src] || 0 : 0;
+        const charityKg = weighted ? splitKg(monthKg, charities.map((ch) => bagsOf(rows.filter((x) => charityOf(x) === ch))), charities) : null;
         [
           ['E2', 'Collected'],
           ['F2', 'Not collected'],
@@ -4673,7 +4791,7 @@
             result: col.filter((x) => x.status !== 'done').length,
           };
           ws.getCell('G' + r).value = { formula: `SUMIFS(${F},${G},"Collected",${I},I${r})`, result: bags };
-          ws.getCell('H' + r).value = { formula: `G${r}*${KG_PER_BAG}`, result: bags * KG_PER_BAG };
+          ws.getCell('H' + r).value = weighted ? (charityKg ? charityKg[k] : null) : { formula: `G${r}*${KG_PER_BAG}`, result: bags * KG_PER_BAG };
         });
         const tr = 3 + charities.length;
         const totBags = bagsOf(rows);
@@ -4682,7 +4800,8 @@
         ws.getCell('E' + tr).value = { formula: `SUM(E3:E${tr - 1})`, result: rows.filter((x) => x.status === 'done').length };
         ws.getCell('F' + tr).value = { formula: `SUM(F3:F${tr - 1})`, result: rows.filter((x) => x.status !== 'done').length };
         ws.getCell('G' + tr).value = { formula: `SUM(G3:G${tr - 1})`, result: totBags };
-        ws.getCell('H' + tr).value = { formula: `SUM(H3:H${tr - 1})`, result: totBags * KG_PER_BAG };
+        ws.getCell('H' + tr).value =
+          weighted && !charityKg ? null : { formula: `SUM(H3:H${tr - 1})`, result: weighted ? monthKg : totBags * KG_PER_BAG };
         ['E', 'F', 'G', 'H'].forEach((col) => (ws.getCell(col + tr).font = bold));
         /* Числа сводки — по центру колонок: иначе Bags (справа в узкой G) слипается с весом в H («14 56»). */
         for (let r = 2; r <= tr; r++) {
@@ -4704,7 +4823,7 @@
             d,
             r.text || '',
             r.phone || '',
-            xlsxBags(r),
+            mb.of(r),
             XLSX_STATUS[r.status],
             (r.result_note || '').trim(),
             charityOf(r),
@@ -4719,7 +4838,8 @@
           if (r.status === 'done' && vals[4] == null) ws.getCell(n, 6).fill = XLSX_NO_BAGS_FILL;
           ws.getCell(n, 8).alignment = { wrapText: true, vertical: 'top' };
         });
-        const noBags = rows.filter((r) => r.status === 'done' && xlsxBags(r) == null).length;
+        const noBags = rows.filter((r) => r.status === 'done' && mb.of(r) == null).length;
+        const noKg = weighted && !charityKg;
         ws.autoFilter = { from: { row: hr, column: 2 }, to: { row: last, column: 9 } };
         ws.views = [{ state: 'frozen', ySplit: hr }];
         ws.pageSetup = { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
@@ -4734,8 +4854,18 @@
           URL.revokeObjectURL(a.href);
           a.remove();
         }, 1000);
-        if (!silent && noBags) toast(c.name + ': ' + T('без числа мешков ') + noBags + T(' — подсвечены в N/bags'));
-        return noBags;
+        if (!silent) monthXlsxWarn([{ name: c.name, noBags, noKg }]);
+        return { name: c.name, noBags, noKg };
+      }
+      /* Предупреждения после скачивания: нет веса за месяц (Email/WhatsApp) и адреса без числа мешков. */
+      function monthXlsxWarn(list) {
+        const msg = [];
+        list.forEach((x) => {
+          if (!x) return;
+          if (x.noKg) msg.push(x.name + ': ' + T('вес за месяц не вписан — Weight (kg) пустая'));
+          if (x.noBags) msg.push(x.name + ': ' + T('без числа мешков ') + x.noBags + T(' — подсвечены в N/bags'));
+        });
+        if (msg.length) toast(msg.join(' · '));
       }
       async function monthAllXlsx() {
         await ensureMonth();
@@ -4745,12 +4875,12 @@
           return;
         }
         toast(T('Готовлю Excel…'));
-        let noBags = 0;
+        const res = [];
         for (const c of cats) {
-          noBags += (await monthXlsx(c.src, true)) || 0;
+          res.push(await monthXlsx(c.src, true));
           await new Promise((r) => setTimeout(r, 600));
         }
-        if (noBags) toast(T('Без числа мешков ') + noBags + T(' — подсвечены в N/bags'));
+        monthXlsxWarn(res);
       }
       /* ---------- экспорт ---------- */
       function exportRows() {

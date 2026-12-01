@@ -1693,8 +1693,22 @@ Object.assign((typeof window === 'undefined' ? globalThis : window).SubnexI18n.E
     'The month’s work: Excel for each request type, the address log and pickups for bank hosts',
   'Сделано — адреса, где мешки забрали; считаются по дате сбора. Не сделано — никого не было дома, проблема на адресе или заявка закрыта (по дате закрытия). Заявки, убранные вами как ошибка ввода, не считаются. Excel всегда по-английски.':
     'Done — addresses where the bags were collected, counted by collection date. Not done — no one home, a problem at the address, or the request was closed (counted by closing date). Requests you removed as entry mistakes are not counted. Excel is always in English.',
-  'В Excel сверху — сводка по charity: Collected, Not collected, Bags (мешки сделанных адресов) и Weight (kg) — мешки × 4 кг. Сделанный адрес без числа мешков подсвечен в N/bags: впишите число в Excel — сводка пересчитается сама.':
-    'At the top of each Excel file is a summary by charity: Collected, Not collected, Bags (bags from collected addresses) and Weight (kg) — bags × 4 kg. A collected address with no bag count is highlighted in N/bags: type the number in Excel and the summary recalculates.',
+  'В Excel сверху — сводка по charity: Collected, Not collected, Bags (мешки сделанных адресов) и Weight (kg).':
+    'At the top of each Excel file is a summary by charity: Collected, Not collected, Bags (bags from collected addresses) and Weight (kg).',
+  'Partner Email и Partner WhatsApp: впишите на плитке вес за месяц — в Excel он поделится между charity по мешкам, целыми кг, в сумме ровно вписанный вес. Пока вес не вписан, колонка Weight (kg) пустая. Адресу без числа мешков подставляется среднее по категории за месяц.':
+    'Partner Email and Partner WhatsApp: type the month’s weight on the tile — the Excel splits it between charities by bags, in whole kg, adding up to exactly the weight you typed. Until a weight is typed, the Weight (kg) column is empty. An address with no bag count gets the category’s average for the month.',
+  'SUBNEX и Missing Collections: Weight (kg) — мешки × 4 кг. Адрес без числа мешков подсвечен в N/bags: впишите число в Excel — сводка пересчитается сама.':
+    'SUBNEX and Missing Collections: Weight (kg) is bags × 4 kg. An address with no bag count is highlighted in N/bags: type the number in Excel and the summary recalculates.',
+  'мешков: 0': 'bags: 0',
+  'мешков: ': 'bags: ',
+  ' кг на мешок': ' kg per bag',
+  'Вес за месяц, кг': 'Month’s weight, kg',
+  'Не удалось загрузить вес — обновите страницу': 'Could not load the weight — refresh the page',
+  'не вписан': 'not entered',
+  'Вес — целое число кг': 'Weight must be a whole number of kg',
+  'Вес убран': 'Weight removed',
+  'Не удалось сохранить вес: ': 'Could not save the weight: ',
+  'вес за месяц не вписан — Weight (kg) пустая': 'month’s weight not entered — Weight (kg) is empty',
   'Сделано адресов за месяц': 'Addresses done this month',
   'не сделано: ': 'not done: ',
   ' · впереди: ': ' · ahead: ',

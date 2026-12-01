@@ -85,6 +85,37 @@ async function open(lang) {
   await page.click('#rp-tabs [data-sub="hosts"]');
   ok('ru: «Хостам» (контейнеры) на месте', await page.isVisible('#rp-hosts') && (await page.$('button[onclick="allHostPdf()"]')) !== null);
   await page.click('#rp-tabs [data-sub="month"]');
+  /* 01.12: вес за месяц — только у Partner Email и WhatsApp */
+  ok(
+    'ru: поле веса только у Partner Email и WhatsApp',
+    (await page.$$eval('#mo-tiles input[data-mo-kg]', (els) => els.map((e) => e.dataset.moKg).join(','))) === 'partner_email,partner_whatsapp',
+  );
+  ok('ru: вес не вписан — поле пустое, мешков 6', (await page.inputValue('[data-mo-kg="partner_email"]')) === '' && /мешков: 6$/.test(await page.innerText('[data-mo-kg-hint="partner_email"]')));
+  /* splitKg: целые кг, сумма ровно вписанный вес, каждая доля — пол или потолок точной */
+  const split = await page.evaluate(() => {
+    const bad = [];
+    let seed = 7;
+    const rnd = (n) => ((seed = (seed * 1103515245 + 12345) % 2147483648), seed % n);
+    for (let t = 0; t < 400; t++) {
+      const bags = Array.from({ length: 1 + rnd(15) }, () => rnd(40));
+      const kg = 1 + rnd(9000);
+      const B = bags.reduce((a, b) => a + b, 0);
+      const out = splitKg(kg, bags);
+      if (!B) {
+        if (out !== null) bad.push('B0');
+        continue;
+      }
+      const sum = out.reduce((a, b) => a + b, 0);
+      if (sum !== kg) bad.push('sum ' + sum + '≠' + kg);
+      out.forEach((v, i) => {
+        const ex = (kg * bags[i]) / B;
+        if (!Number.isInteger(v) || v < Math.floor(ex) || v > Math.ceil(ex) || (bags[i] === 0 && v !== 0)) bad.push('part ' + v + ' vs ' + ex);
+      });
+    }
+    return { bad: bad.slice(0, 5), ex: splitKg(3000, [120, 101, 310, 244]) };
+  });
+  ok('splitKg: 400 случаев — сумма точная, доли целые', split.bad.length === 0, split.bad.join('; '));
+  ok('splitKg: 3000 кг на 775 мешков', split.ex.join('|') === '464|391|1200|945', split.ex.join('|'));
   if (haveExcel) {
     const ExcelJS = createRequire(excelJsPath)(excelJsPath);
     const readX = async (src) => {
@@ -108,28 +139,59 @@ async function open(lang) {
     ok('xlsx: у несделанного мешков нет', rowOf(em.grid, '2 Email Street')?.[6] == null);
     ok('xlsx: сводка — Collected · Not collected · Bags · Weight (kg) · Charity', em.grid[2]?.slice(4, 10).join('|') === 'Addresses|Collected|Not collected|Bags|Weight (kg)|Charity', JSON.stringify(em.grid[2]));
     const sh = rowOf(em.grid.slice(0, hr), 'Shelter Cymru');
-    ok('xlsx: Shelter Cymru — 1 сделан, 1 нет, 6 мешков (несделанный не считается), 24 кг', sh?.slice(5, 9).join('|') === '1|1|6|24', JSON.stringify(sh));
+    ok('xlsx: Shelter Cymru — 1 сделан, 1 нет, 6 мешков, вес пуст (не вписан)', sh?.slice(5, 8).join('|') === '1|1|6' && sh?.[8] == null, JSON.stringify(sh));
     const tot = rowOf(em.grid.slice(0, hr), 'Total');
-    ok('xlsx: Total — 1 / 1 / 6 / 24', tot?.slice(5, 9).join('|') === '1|1|6|24', JSON.stringify(tot));
+    ok('xlsx: Total — 1 / 1 / 6, вес пуст', tot?.slice(5, 8).join('|') === '1|1|6' && tot?.[8] == null, JSON.stringify(tot));
+    ok('ru: Excel без веса — предупреждение', /вес за месяц не вписан/.test(await page.textContent('#toast')), await page.textContent('#toast'));
     const shR = em.grid.findIndex((r) => r === sh);
-    const totR = em.grid.findIndex((r) => r === tot);
     ok(
-      'xlsx: в сводке формулы — SUMIFS по N/bags, вес = Bags×4',
-      /^SUMIFS\(\$F\$\d+:\$F\$\d+,\$G\$\d+:\$G\$\d+,"Collected",\$I\$\d+:\$I\$\d+,I\d+\)$/.test(em.f(shR, 7)) &&
-        em.f(shR, 8) === `G${shR}*4` &&
-        em.f(totR, 8) === `SUM(H3:H${totR - 1})`,
-      [em.f(shR, 7), em.f(shR, 8), em.f(totR, 8)].join(' · '),
+      'xlsx: в сводке формула SUMIFS по N/bags',
+      /^SUMIFS\(\$F\$\d+:\$F\$\d+,\$G\$\d+:\$G\$\d+,"Collected",\$I\$\d+:\$I\$\d+,I\d+\)$/.test(em.f(shR, 7)),
+      em.f(shR, 7),
     );
     ok('xlsx: адрес с мешками не подсвечен', !em.fill(em.grid.findIndex((r) => r === rowOf(em.grid, '1 Email Street')), 6));
+
+    /* вписываем вес → сохраняется на сервере, подсказка «кг на мешок» */
+    await page.fill('[data-mo-kg="partner_email"]', '100');
+    await page.press('[data-mo-kg="partner_email"]', 'Enter');
+    await page.waitForFunction(() => /кг на мешок/.test(document.querySelector('[data-mo-kg-hint="partner_email"]').textContent));
+    ok('ru: вес сохранён на сервере', (await page.evaluate(() => window.__reportWeights)) ?.[(await page.inputValue('#mo-month')) + '|partner_email'] === 100);
+    ok('ru: подсказка — 16,67 кг на мешок', /мешков: 6 · 16,67 кг на мешок/.test(await page.innerText('[data-mo-kg-hint="partner_email"]')), await page.innerText('[data-mo-kg-hint="partner_email"]'));
+    /* ещё два сделанных адреса Partner Email: Dogs Trust 3 мешка и Dogs Trust без числа → среднее (6+3)/2 = 4,5 → 5 */
+    await page.evaluate(() => {
+      const base = MO.rows.find((r) => /1 Email Street/.test(r.text));
+      MO.rows.push(
+        { ...base, id: 'x6', text: '6 Email Street, Cardiff CF14 1AC', charity: 'Dogs Trust', bags_collected: 3, bags: '' },
+        { ...base, id: 'x7', text: '7 Email Street, Cardiff CF14 1AD', charity: 'Dogs Trust', bags_collected: null, bags: '' },
+      );
+    });
+    const em2 = await readX('partner_email');
+    const r7 = em2.grid.findIndex((r) => r === rowOf(em2.grid, '7 Email Street'));
+    ok('xlsx: без числа мешков — среднее по категории (5)', em2.grid[r7]?.[6] === 5, JSON.stringify(em2.grid[r7]));
+    ok('xlsx: среднее не подсвечено', !em2.fill(r7, 6), String(em2.fill(r7, 6)));
+    const hr2 = em2.grid.findIndex((r) => r && r.includes('Name'));
+    const dt = rowOf(em2.grid.slice(0, hr2), 'Dogs Trust');
+    const sh2 = rowOf(em2.grid.slice(0, hr2), 'Shelter Cymru');
+    const tot2 = rowOf(em2.grid.slice(0, hr2), 'Total');
+    ok('xlsx: 100 кг на 14 мешков — Dogs Trust 8 → 57 кг, Shelter 6 → 43 кг', dt?.slice(7, 9).join('|') === '8|57' && sh2?.slice(7, 9).join('|') === '6|43', JSON.stringify([dt, sh2]));
+    ok('xlsx: Total — ровно 100 кг', tot2?.slice(7, 9).join('|') === '14|100', JSON.stringify(tot2));
+    const tot2R = em2.grid.findIndex((r) => r === tot2);
+    ok('xlsx: вес charity — числа, Total — SUM', !em2.f(tot2R - 1, 8) && em2.f(tot2R, 8) === `SUM(H3:H${tot2R - 1})`, [em2.f(tot2R - 1, 8), em2.f(tot2R, 8)].join(' · '));
     const wa = await readX('partner_whatsapp');
     ok('xlsx: без отметки — число из заявки (8)', rowOf(wa.grid, '3 Whatsapp Road')?.[6] === 8, JSON.stringify(rowOf(wa.grid, '3 Whatsapp Road')));
     const kw = rowOf(wa.grid, 'Kidney Wales');
-    ok('xlsx: Kidney Wales — 8 мешков, 32 кг', kw?.[7] === 8 && kw?.[8] === 32, JSON.stringify(kw));
+    ok('xlsx: WhatsApp без веса — 8 мешков, вес пуст (×4 не считается)', kw?.[7] === 8 && kw?.[8] == null, JSON.stringify(kw));
     const mi = await readX('missing');
     const miR = mi.grid.findIndex((r) => r === rowOf(mi.grid, '4 Missing Lane'));
     ok('xlsx: нет ни отметки, ни заявки — пусто', mi.grid[miR]?.[6] == null, JSON.stringify(mi.grid[miR]));
     ok('xlsx: пустые мешки у сделанного подсвечены', mi.fill(miR, 6) === 'FFFFC000', String(mi.fill(miR, 6)));
     ok('xlsx: без мешков — 0 кг в сводке', rowOf(mi.grid.slice(0, miR), 'Total')?.slice(7, 9).join('|') === '0|0', JSON.stringify(rowOf(mi.grid.slice(0, miR), 'Total')));
+    ok('xlsx: Missing — вес по-прежнему мешки × 4 (формула)', mi.f(3, 8) === 'G3*4', String(mi.f(3, 8)));
+    /* убрать вес */
+    await page.fill('[data-mo-kg="partner_email"]', '');
+    await page.press('[data-mo-kg="partner_email"]', 'Enter');
+    await page.waitForFunction(() => !/кг на мешок/.test(document.querySelector('[data-mo-kg-hint="partner_email"]').textContent));
+    ok('ru: вес убирается пустым полем', !(await page.evaluate(() => window.__reportWeights))?.[(await page.inputValue('#mo-month')) + '|partner_email']);
     const files = [];
     page.on('download', (d) => files.push(d.suggestedFilename()));
     await page.click('button[onclick="monthAllXlsx()"]');
