@@ -246,7 +246,7 @@ table.t tr.od-group td{background:var(--surface-3);padding:10px 14px;border-top:
 .od-q table.t th.od-phone{width:150px}
 .od-q table.t th.od-state{width:272px}
 .od-q table.t th.od-th-acts{width:200px}
-.od-q table.t tbody tr:not(.od-group) td{vertical-align:middle;padding-top:14px;padding-bottom:14px}
+.od-q table.t tbody tr:not(.od-group) td{vertical-align:middle;padding-top:11px;padding-bottom:11px}
 .od-q td.addr b{font-size:14px;font-weight:600;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
 .od-meta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px;margin-top:5px;font-size:12.5px;line-height:1.4;color:var(--muted)}
 .od-meta i{font-style:normal;opacity:.55}
