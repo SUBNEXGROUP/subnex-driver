@@ -1091,10 +1091,31 @@
           rows: shown.filter((a) => !a.offered_start && !a.held_start && !noReply(a)),
         },
       ].filter((g) => g.rows.length);
+      /* Строка заявки (08.12.2026): под адресом одной серой строкой — источник, charity, мешки;
+         телефон в привычном виде 07477 966096. Отдельные колонки «Источник» и «Мешки» убраны,
+         чтобы адрес не ломался на 3–4 строки. */
+      const bagsText = (a) => {
+        const t = String(a.bags_text || a.bags || '').trim();
+        if (!t || t === '0') return '';
+        const n = t.replace(/\s*(to|-|–)\s*/i, '–');
+        if (/bag|меш/i.test(n)) return n;
+        return n === '1' ? T('1 мешок') : `${n} ${T('мешков')}`;
+      };
+      const reqMeta = (a) => {
+        const src = C.sourceOf(a),
+          parts = [a.charity, bagsText(a)].filter(Boolean).map(esc);
+        return `<span class="od-meta"><span class="od-src od-src-${esc(src)}">${esc(C.sourceNames[src] || '')}</span>${parts.map((x) => `<i>·</i>${x}`).join('')}</span>`;
+      };
+      const ukPhone = (p) => (/^\+447\d{9}$/.test(p) ? '0' + p.slice(3, 7) + ' ' + p.slice(7) : p);
+      const phoneCell = (a) => {
+        const p = C.phone(a.phone || '');
+        if (/^\+447\d{9}$/.test(p)) return `<span class="od-tel">${esc(ukPhone(p))}</span>`;
+        return `<span class="od-tel od-tel-bad">${esc(a.phone || T('нет телефона'))}</span>${a.contact_email ? `<small>${esc(a.contact_email)}</small>` : ''}<small>${a.email_route ? T('SMS не уйдёт — дата уйдёт письмом') : T('SMS не уйдёт')}</small>`;
+      };
       const groupHead = (g) =>
         groups.length < 2
           ? ''
-          : `<tr class="od-group od-group-${g.key}"><td colspan="7"><span class="od-gtitle">${esc(g.title)}</span><span class="od-badge">${g.rows.length}</span><span class="od-ghint">${esc(g.hint)}</span></td></tr>`;
+          : `<tr class="od-group od-group-${g.key}"><td colspan="5"><span class="od-gtitle">${esc(g.title)}</span><span class="od-badge">${g.rows.length}</span><span class="od-ghint">${esc(g.hint)}</span></td></tr>`;
 
       const zcfg = { zones: this.zones || [] };
       /* Отправленное проверяем ПЕРВЫМ. Раньше первым шло удержанное время, и у заявки,
@@ -1138,6 +1159,9 @@
             when = span(a.offered_start, a.offered_end),
             reminded = a.reminded_at ? T('напоминание было') : '';
           if (a.offer_state === 'manual') return badge('warn', T('Ответил не YES'), when, dead ? T('срок вышел') : '');
+          /* SMS ждёт в очереди своего часа (например, до 08:00) — это не сбой (миграция 118). */
+          if (a.offer_state === 'preparing' && a.offer_send_after && Date.parse(a.offer_send_after) > Date.now())
+            return badge('far', T('Предложение в очереди'), when, `${T('уйдёт в')} ${C.hm(C.ukMinute(a.offer_send_after))}`);
           if (a.offer_state === 'preparing') return badge('warn', T('Предложение не ушло'), when, dead ? T('срок вышел') : '');
           if (dead) return badge('crit', T('Время прошло'), when);
           return badge(
@@ -1258,7 +1282,7 @@
   ${
     shown.length
       ? `<div class="od-selection od-between"><label class="od-select${free.length ? '' : ' od-off'}" title="${free.length ? '' : esc(T('Свободных заявок нет: у всех уже есть время или ждём ответ клиента.'))}"><input type="checkbox" id="od-all" ${free.length ? '' : 'disabled data-locked="true"'} ${free.length && free.slice(0, 40).every((a) => this.selected.has(a.id)) ? 'checked' : ''}> ${T('Выбрать первые 40 свободных')} <span class="od-badge">${free.length}</span>${free.length ? '' : ` <span class="od-muted" style="font-weight:400">${T('Свободных заявок нет: у всех уже есть время или ждём ответ клиента.')}</span>`}</label><b id="od-count">${T('Выбрано:')} ${this.selected.size}</b></div>
-  <div class="tscroll"><table class="t"><thead><tr><th style="width:34px"></th><th>${T('Адрес')}</th><th>${T('Источник')}</th><th>${T('Мешки')}</th><th>${T('Телефон')}</th><th>${T('Состояние')}</th><th></th></tr></thead><tbody>${groups.map((g) => groupHead(g) + g.rows.map((a) => `<tr class="${this.selected.has(a.id) ? 'sel' : ''}" style="--i:${Math.min(rowNo++, 14)}" data-request="${esc(a.id)}"><td><input type="checkbox" data-select="${esc(a.id)}" ${this.selected.has(a.id) ? 'checked' : ''} ${this.available(a) ? '' : 'disabled data-locked="true"'} aria-label="${T('Выбрать заявку')}"></td><td class="addr"><b>${esc(a.text)}</b>${a.not_before ? `<small>${T('доступен с')} ${esc(label(a.not_before))}</small>` : ''}${C.validPoint(a) ? '' : `<span class="warnrow">${T('координаты определим перед расчётом')}</span>`}</td><td><span class="od-chip">${esc(C.sourceNames[C.sourceOf(a)])}</span>${a.charity ? `<br><span class="od-muted" style="font-size:11.5px">${esc(a.charity)}</span>` : ''}</td><td style="white-space:nowrap">${esc(a.bags_text || a.bags || '—')}</td><td class="mono" style="font-size:12.3px">${/^\+447\d{9}$/.test(C.phone(a.phone || '')) ? esc(a.phone) : `<span style="color:var(--crit)">${esc(a.phone || T('нет телефона'))}</span>${a.contact_email ? `<br><span class="od-muted" style="font-size:11.5px">${esc(a.contact_email)}</span>` : ''}<br><span class="od-muted" style="font-size:11.5px">${a.email_route ? T('SMS не уйдёт — дата уйдёт письмом') : T('SMS не уйдёт')}</span>`}</td><td class="od-state">${state(a)}</td><td class="od-actions">${acts(a)}</td></tr>`).join('')).join('')}</tbody></table></div>`
+  <div class="tscroll"><table class="t"><thead><tr><th class="od-cb"></th><th>${T('Адрес')}</th><th class="od-phone">${T('Телефон')}</th><th class="od-state">${T('Состояние')}</th><th class="od-th-acts"></th></tr></thead><tbody>${groups.map((g) => groupHead(g) + g.rows.map((a) => `<tr class="${this.selected.has(a.id) ? 'sel' : ''}" style="--i:${Math.min(rowNo++, 14)}" data-request="${esc(a.id)}"><td><input type="checkbox" data-select="${esc(a.id)}" ${this.selected.has(a.id) ? 'checked' : ''} ${this.available(a) ? '' : 'disabled data-locked="true"'} aria-label="${T('Выбрать заявку')}"></td><td class="addr"><b>${esc(a.text)}</b>${reqMeta(a)}${a.not_before ? `<small>${T('доступен с')} ${esc(label(a.not_before))}</small>` : ''}${C.validPoint(a) ? '' : `<span class="warnrow">${T('координаты определим перед расчётом')}</span>`}</td><td class="od-phone">${phoneCell(a)}</td><td class="od-state">${state(a)}</td><td class="od-actions">${acts(a)}</td></tr>`).join('')).join('')}</tbody></table></div>`
       : `<div class="od-empty">${T('Очередь пуста. Добавьте один адрес или вставьте список из письма.')}</div>`
   }
   ${this.legacy.length ? `<h3 style="margin-top:20px">${T('Ранее переданные партнёрам')}</h3>${this.legacy.map((p) => `<article class="od-card od-between"><div><strong>${esc(p.address)}</strong><p class="od-muted">${label(C.ukDay(p.starts_at))} · ${C.hm(C.ukMinute(p.starts_at))}</p></div><button data-action="legacy" data-id="${p.id}">${T('Партнёр подтвердил')}</button></article>`).join('')}` : ''}

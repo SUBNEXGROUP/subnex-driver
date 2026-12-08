@@ -75,8 +75,8 @@ const calls = (page, kind) => page.evaluate((k) => window.__calls.filter((c) => 
   ok('очередь: четыре заявки без даты', /Заявки без даты · 4/.test(queueText), queueText.slice(0, 200));
   ok('очередь: автопредложение подписано', /Автопредложение/.test(queueText) && /в течение дня/.test(queueText) && /закроется через/.test(queueText), queueText.slice(0, 400));
   ok('очередь: автоподбор выключен — подсказка', /Автоподбор выключен/.test(queueText));
-  ok('очередь: +44 (0) номер принят как мобильный', !(await page.evaluate(() => [...document.querySelectorAll('#req-queue td.mono')].some((td) => td.textContent.includes('900003') && td.textContent.includes('SMS не уйдёт')))));
-  ok('очередь: стационарный помечен', await page.evaluate(() => [...document.querySelectorAll('#req-queue td.mono')].some((td) => td.textContent.includes('01873') && td.textContent.includes('SMS не уйдёт'))));
+  ok('очередь: +44 (0) номер принят как мобильный', !(await page.evaluate(() => [...document.querySelectorAll('#req-queue td.od-phone')].some((td) => td.textContent.includes('900003') && td.textContent.includes('SMS не уйдёт')))));
+  ok('очередь: стационарный помечен', await page.evaluate(() => [...document.querySelectorAll('#req-queue td.od-phone')].some((td) => td.textContent.includes('01873') && td.textContent.includes('SMS не уйдёт'))));
 
   await page.check('#od-all');
   await wait(300);

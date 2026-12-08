@@ -44,12 +44,12 @@
 table.t td.od-state .od-chip{white-space:normal;display:inline-block;max-width:270px;line-height:1.35}
 /* Колонка «Состояние»: карточка одной ширины во всех строках — статус, дата, подробности (08.12.2026). */
 table.t td.od-state{vertical-align:middle}
-.od-sb{display:flex;flex-direction:column;justify-content:center;gap:3px;width:236px;min-height:68px;max-width:100%;box-sizing:border-box;padding:8px 12px 9px;border-radius:10px;background:var(--sb-bg,var(--surface-3));border:1px solid color-mix(in srgb,var(--sb,var(--ink-2)) 24%,transparent);line-height:1.3;text-align:left}
-.od-sb b{display:flex;align-items:baseline;gap:7px;font-size:12.4px;font-weight:700;color:var(--sb,var(--ink-2))}
+.od-sb{display:flex;flex-direction:column;justify-content:center;gap:3px;width:100%;min-height:68px;max-width:100%;box-sizing:border-box;padding:8px 12px 9px;border-radius:10px;background:var(--sb-bg,var(--surface-3));border:1px solid color-mix(in srgb,var(--sb,var(--ink-2)) 24%,transparent);line-height:1.3;text-align:left}
+.od-sb b{display:flex;align-items:baseline;gap:7px;font-size:13px;font-weight:600;color:var(--sb,var(--ink-2))}
 .od-sb b::before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:currentColor;transform:translateY(-1px)}
 .od-sb span,.od-sb small{padding-left:14px}
-.od-sb span{font-size:11.8px;font-weight:500;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.od-sb small{font-size:11px;color:var(--muted)}
+.od-sb span{font-size:12.5px;font-weight:400;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.od-sb small{font-size:12px;color:var(--muted)}
 .od-sb-warn{--sb:var(--warn);--sb-bg:var(--warn-soft)}
 .od-sb-crit{--sb:var(--crit);--sb-bg:var(--crit-soft)}
 .od-sb-far{--sb:var(--far);--sb-bg:var(--far-soft)}
@@ -237,3 +237,24 @@ table.t tr.od-group td{background:var(--surface-3);padding:10px 14px;border-top:
 }
 .od-root .od-select.od-off{cursor:default;color:var(--muted)}
 .od-root .od-select .od-badge{margin:0 0 0 6px}
+
+/* ============ Заявки: строка таблицы (08.12.2026) ============
+   Колонки: адрес (под ним источник · charity · мешки) | телефон | состояние | действия.
+   Ширины фиксированы — карточки состояния и кнопки стоят ровным столбцом. */
+.od-q table.t{table-layout:fixed}
+.od-q table.t th.od-cb{width:44px}
+.od-q table.t th.od-phone{width:150px}
+.od-q table.t th.od-state{width:272px}
+.od-q table.t th.od-th-acts{width:200px}
+.od-q table.t tbody tr:not(.od-group) td{vertical-align:middle;padding-top:14px;padding-bottom:14px}
+.od-q td.addr b{font-size:14px;font-weight:600;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
+.od-meta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px;margin-top:5px;font-size:12.5px;line-height:1.4;color:var(--muted)}
+.od-meta i{font-style:normal;opacity:.55}
+.od-src{display:inline-flex;align-items:center;gap:6px;color:var(--ink-2);font-weight:500}
+.od-src::before{content:'';flex:none;width:6px;height:6px;border-radius:50%;background:var(--far)}
+.od-src-subnex_website::before{background:var(--brand)}
+.od-src-missing::before{background:var(--warn)}
+.od-src-partner_whatsapp::before{background:var(--accent)}
+.od-tel{font-size:13.5px;font-variant-numeric:tabular-nums;color:var(--ink-2);white-space:nowrap}
+.od-tel-bad{color:var(--crit)}
+.od-q td.od-phone small{display:block;margin-top:3px;font-size:12px;line-height:1.35;color:var(--muted)}

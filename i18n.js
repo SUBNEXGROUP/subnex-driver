@@ -628,6 +628,10 @@ Object.assign((typeof window === 'undefined' ? globalThis : window).SubnexI18n.E
   'Ждёт распределения': 'Waiting to be planned',
   /* Колонка «Состояние» — карточка из трёх строк (08.12.2026). */
   'Автопредложение': 'Date offered automatically',
+  '1 мешок': '1 bag',
+  'Предложение в очереди': 'Offer queued',
+  'уйдёт в': 'goes out at',
+  мешков: 'bags',
   'закроется через': 'closes in',
   'закрывается': 'closing',
   'напоминание было': 'reminder sent',
