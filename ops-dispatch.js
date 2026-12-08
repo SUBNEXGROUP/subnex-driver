@@ -1103,13 +1103,24 @@
       /* Раньше любая заявка с отправленным временем подписывалась «Ждём ответ»,
      даже если клиент уже ответил не то или письмо вообще не ушло. Теперь пишем,
      что происходит на самом деле, и отдельно — что срок вышел. */
-      const when = (a) =>
-        C.isDaySpan(a.offered_start, a.offered_end)
-          ? label(C.ukDay(a.offered_start)) + T(', в течение дня')
-          : label(C.ukDay(a.offered_start)) +
-            ', ' +
-            C.hm(C.ukMinute(a.offered_start)) +
-            (a.offered_end && a.offered_end !== a.offered_start ? '–' + C.hm(C.ukMinute(a.offered_end)) : '');
+      /* Колонка «Состояние»: одна карточка одной ширины во всех строках. Сверху статус,
+         под ним дата, ниже мелко подробности. Раньше длинная подпись в овальной «таблетке»
+         переносилась на 2–4 строки и строки выходили разной формы (решение 08.12.2026). */
+      const shortDay = (d) =>
+        new Intl.DateTimeFormat(root.SubnexI18n ? root.SubnexI18n.locale() : 'ru-RU', {
+          day: 'numeric',
+          month: 'short',
+          weekday: 'short',
+          timeZone: 'UTC',
+        }).format(new Date(d + 'T12:00:00Z'));
+      const span = (s, e) =>
+        C.isDaySpan(s, e)
+          ? shortDay(C.ukDay(s)) + ' · ' + T('в течение дня')
+          : shortDay(C.ukDay(s)) + ' · ' + C.hm(C.ukMinute(s)) + (e && e !== s ? '–' + C.hm(C.ukMinute(e)) : '');
+      const badge = (tone, title, sub = '', meta = []) => {
+        const extra = (Array.isArray(meta) ? meta : [meta]).filter(Boolean);
+        return `<span class="od-sb od-sb-${tone}"><b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}${extra.length ? `<small>${esc(extra.join(' · '))}</small>` : ''}</span>`;
+      };
       const ap = this.autoPlan || {};
       /* Автопредложение: дата ушла сама, ответ ждём до срока закрытия. После срока или
          когда день наступил без YES — сервер закрывает заявку сам (SMS о закрытии). */
@@ -1119,47 +1130,50 @@
         const c = closesAt(a);
         if (!c) return '';
         const left = Math.round((c - Date.now()) / 3600e3);
-        return left > 0 ? ` ${T('· закроется через')} ${left}\u00a0${T('ч')}` : T(' · закрывается');
+        return left > 0 ? `${T('закроется через')} ${left} ${T('ч')}` : T('закрывается');
       };
       const state = (a) => {
         if (a.offered_start) {
           const dead = C.offerExpired(a),
-            tail = dead ? T(' · срок вышел') : '',
-            auto = a.offer_auto ? T('Дата предложена автоматически') : T('Ждём ответ'),
-            reminded = a.reminded_at ? T(' · напоминание было') : '';
-          if (a.offer_state === 'manual')
-            return `<span class="od-chip" style="background:var(--warn-soft);color:var(--warn)">${T('Ответил не YES ·')} ${esc(when(a))}${tail}</span>`;
-          if (a.offer_state === 'preparing')
-            return `<span class="od-chip" style="background:var(--warn-soft);color:var(--warn)">${T('Предложение не ушло ·')} ${esc(when(a))}${tail}</span>`;
-          if (dead)
-            return `<span class="od-chip" style="background:var(--crit-soft);color:var(--crit)">${T('Время прошло ·')} ${esc(when(a))}</span>`;
-          return `<span class="od-chip" style="background:var(--far-soft);color:var(--far)">${auto} · ${esc(when(a))}${reminded}${a.offer_auto ? esc(closeText(a)) : ''}</span>`;
+            when = span(a.offered_start, a.offered_end),
+            reminded = a.reminded_at ? T('напоминание было') : '';
+          if (a.offer_state === 'manual') return badge('warn', T('Ответил не YES'), when, dead ? T('срок вышел') : '');
+          if (a.offer_state === 'preparing') return badge('warn', T('Предложение не ушло'), when, dead ? T('срок вышел') : '');
+          if (dead) return badge('crit', T('Время прошло'), when);
+          return badge(
+            'far',
+            a.offer_auto ? T('Автопредложение') : T('Ждём ответ'),
+            when,
+            [reminded, a.offer_auto ? closeText(a) : ''],
+          );
         }
         /* Клиент без мобильного: дата уходит письмом с кнопкой подтверждения (миграция 60). */
         const eo = a.email_offer && typeof a.email_offer === 'object' ? a.email_offer : null;
-        if (a.held_start && eo && eo.state === 'sent')
-          return `<span class="od-chip" style="background:var(--far-soft);color:var(--far)">${T('Дата отправлена письмом ·')} ${esc(this.slotText(a))} ${T('· ждём подтверждения')}</span>`;
+        const held = a.held_start ? span(a.held_start, a.held_end) : '';
+        if (a.held_start && eo && eo.state === 'sent') return badge('far', T('Дата отправлена письмом'), held, T('ждём подтверждения'));
         if (a.held_start && a.offer_state === 'failed' && !a.email_route)
-          return `<span class="od-chip" style="background:var(--crit-soft);color:var(--crit)">${T('SMS не дошла — номер недоступен ·')} ${esc(this.slotText(a))}</span>`;
-        if (a.held_start && a.email_route)
-          return `<span class="od-slot">${T('День занят')} · ${esc(this.slotText(a))} ${T('· письмо уйдёт автоматически')}</span>`;
+          return badge('crit', T('SMS не дошла'), held, T('номер недоступен'));
+        if (a.held_start && a.email_route) return badge('ok', T('День занят'), held, T('письмо уйдёт автоматически'));
         if (a.held_start)
-          return `<span class="od-slot">${C.isDaySpan(a.held_start, a.held_end) ? T('День занят') : T('Время занято')} · ${esc(this.slotText(a))} ${T('· не отправлено')}</span>`;
-        if (a.date) return `<span class="od-chip">${T('В маршруте')}</span>`;
-        if (a.offer_attempts > 0)
-          return `<span class="od-chip" style="background:var(--crit-soft);color:var(--crit)">${T('Дата предлагалась, ответа нет')}${esc(closeText(a))}</span>`;
+          return badge('ok', C.isDaySpan(a.held_start, a.held_end) ? T('День занят') : T('Время занято'), held, T('не отправлено'));
+        if (a.date) return badge('ok', T('В маршруте'), shortDay(a.date));
+        if (a.offer_attempts > 0) return badge('crit', T('Дата предлагалась, ответа нет'), '', closeText(a));
         const z = C.zoneRule(zcfg, a.text);
         if (!z)
           return C.postcodeArea(a.text)
-            ? `<span class="od-chip" style="background:var(--crit-soft);color:var(--crit)">${T('Район')} ${esc(C.postcodeArea(a.text))} ${T('не настроен')}</span>`
-            : `<span class="od-chip" style="background:var(--crit-soft);color:var(--crit)">${T('Неполный почтовый индекс')}</span>`;
-        if (z.mode === 'off') return `<span class="od-chip">${T('Район «')}${esc(z.name)}${T('» выключен')}</span>`;
+            ? badge('crit', `${T('Район')} ${C.postcodeArea(a.text)} ${T('не настроен')}`)
+            : badge('crit', T('Неполный почтовый индекс'));
+        if (z.mode === 'off') return badge('off', T('Район выключен'), z.name);
         if (z.mode === 'monthly') {
           const d = C.nextTripDays(z, C.ukDay(), 1)[0];
-          return `<span class="od-chip" style="background:var(--far-soft);color:var(--far)">${esc(z.name)} ${T('· выезд')} ${d ? label(d) : T('не задан')}</span>`;
+          return badge('far', z.name, `${T('выезд')} ${d ? shortDay(d) : T('не задан')}`);
         }
-        const days = z.mode === 'weekly' ? ` <span class="od-chip">${esc(z.name)} · ${esc(C.weekdaysText(z.weekdays))}</span>` : '';
-        return `<span class="od-muted">${T('Ждёт распределения')}</span>${days}${a.auto_skip ? `<br><span class="od-muted" style="font-size:11.5px">${esc(skipText(a.auto_skip))}</span>` : ''}`;
+        return badge(
+          'off',
+          T('Ждёт распределения'),
+          z.mode === 'weekly' ? `${z.name} · ${C.weekdaysText(z.weekdays)}` : z.name,
+          a.auto_skip ? skipText(a.auto_skip) : '',
+        );
       };
       /* Действия по заявке: одна главная кнопка по ситуации + меню «⋯» с остальным.
          Строки получаются одной высоты, а нужное действие всегда на виду. */
