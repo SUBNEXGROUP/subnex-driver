@@ -8,7 +8,16 @@
   const C = () => window.SubnexDispatchCore;
   const today = () => C().ukDay();
   const addDays = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
-  const iso = (day, hm) => new Date(day + 'T' + hm + ':00+01:00').toISOString();
+  /* Время UK: летом +01:00, зимой +00:00. Раньше здесь всегда стояло +01:00, и после перевода часов
+     (25.10) все времена в тестах уезжали на час раньше — день «не сходился» (08.12.2026). */
+  const londonOffset = (day) => {
+    const name = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', timeZoneName: 'shortOffset' })
+      .formatToParts(new Date(day + 'T12:00:00Z'))
+      .find((x) => x.type === 'timeZoneName').value;
+    const m = name.match(/GMT([+-])(\d+)/);
+    return m ? `${m[1]}${m[2].padStart(2, '0')}:00` : '+00:00';
+  };
+  const iso = (day, hm) => new Date(day + 'T' + hm + ':00' + londonOffset(day)).toISOString();
   const role = window.__role || 'admin';
   const DRIVER = { id: 'd1', name: 'Kostia', active: true, created_at: '2026-08-01T00:00:00Z' };
   const HOME = { text: 'Abertillery NP13 1DF', lat: 51.73, lng: -3.13 },

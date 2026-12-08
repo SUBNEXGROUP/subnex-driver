@@ -53,7 +53,8 @@ async function open(file, role) {
   });
   page.on('dialog', (d) => d.accept());
   // Проверки написаны по русским надписям; интерфейс по умолчанию английский.
-  await page.addInitScript(() => { try { localStorage.setItem('subnex_lang', 'ru'); } catch {} });
+  /* Телефон помнит язык в своих настройках (по умолчанию английский) — ставим русский и там. */
+  await page.addInitScript(() => { try { localStorage.setItem('subnex_lang', 'ru'); if (!localStorage.getItem('subnexDriver2_local')) localStorage.setItem('subnexDriver2_local', JSON.stringify({ lang: 'ru' })); } catch {} });
   await page.goto(base + file);
   return { page, errors };
 }
@@ -72,7 +73,7 @@ const calls = (page, kind) => page.evaluate((k) => window.__calls.filter((c) => 
   await page.waitForSelector('#req-queue .od-root', { timeout: 15000 });
   await wait(500);
   const queueText = await page.textContent('#req-queue');
-  ok('очередь: четыре заявки без даты', /Заявки без даты · 4/.test(queueText), queueText.slice(0, 200));
+  ok('очередь: четыре заявки без даты', /Заявки без даты\s*4/.test(queueText), queueText.slice(0, 200));
   ok('очередь: автопредложение подписано', /Автопредложение/.test(queueText) && /в течение дня/.test(queueText) && /закроется через/.test(queueText), queueText.slice(0, 400));
   ok('очередь: автоподбор выключен — подсказка', /Автоподбор выключен/.test(queueText));
   ok('очередь: +44 (0) номер принят как мобильный', !(await page.evaluate(() => [...document.querySelectorAll('#req-queue td.od-phone')].some((td) => td.textContent.includes('900003') && td.textContent.includes('SMS не уйдёт')))));
@@ -92,7 +93,7 @@ const calls = (page, kind) => page.evaluate((k) => window.__calls.filter((c) => 
   await page.click('#req-queue [data-action="reserve"]');
   await page.waitForFunction(() => /Предложения сохранены/.test(document.querySelector('#req-queue .od-notice')?.textContent || ''), null, { timeout: 15000 });
   await wait(300);
-  ok('план: сохранено → время занято у заявок', (await page.textContent('#req-queue')).split('Время занято ·').length - 1 === 3);
+  ok('план: сохранено → день занят у заявок', (await page.$$eval('#req-queue .od-sb-ok b', (els) => els.filter((b) => /занят/.test(b.textContent)).length)) === 3);
   ok('план: кнопка отправки активна', !(await page.isDisabled('#req-queue [data-action="sendall"]')));
 
   await page.click('#req-queue [data-action="sendall"]');
@@ -103,7 +104,8 @@ const calls = (page, kind) => page.evaluate((k) => window.__calls.filter((c) => 
   await page.click('#req-queue .od-dialog-save');
   await page.waitForFunction(() => /отправлено/.test(document.querySelector('#req-queue .od-notice')?.textContent || ''), null, { timeout: 15000 });
   ok('отправка: SMS ушли', (await calls(page, 'subnex-sms.send')).length >= 2, String((await calls(page, 'subnex-sms.send')).length));
-  ok('отправка: шаблон wrc-v1 и expected_source', await page.evaluate(() => window.__calls.filter((c) => c.name === 'subnex-sms.send').every((c) => c.data.template === 'wrc-v1' && c.data.expected_source)));
+  /* По умолчанию клиенту обещается день (шаблон day-v1); wrc-v1 — только для точного получасового окна. */
+  ok('отправка: шаблон day-v1 и expected_source', await page.evaluate(() => window.__calls.filter((c) => c.name === 'subnex-sms.send').every((c) => c.data.template === 'day-v1' && c.data.expected_source)));
 
   await page.click('#nav button[data-page="day"]');
   await page.waitForFunction(() => document.querySelectorAll('#day-tl .tl-row').length > 0, null, { timeout: 15000 });
