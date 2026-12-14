@@ -1784,4 +1784,7 @@ Object.assign((typeof window === 'undefined' ? globalThis : window).SubnexI18n.E
   "Осталось": "Left",
   "адресов": "addresses",
   "Сегодня — от текущей точки водителя (GPS); другие дни — от дома": "Today — from the driver's current GPS location; other days — from home",
+  "Должны": "We owe",
+  "Отчёт": "Report",
+  "Месяц для колонки «Должны» и отчёта": "Month for the We owe column and the report",
 });

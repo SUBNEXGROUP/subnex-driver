@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="subnex-ui.css?v=20261208-inter93" />
     <link rel="stylesheet" href="ops-chat.css?v=20260929-chat" />
     <link rel="stylesheet" href="ops-dispatch.css?v=20261208-inter93" />
-    <script src="i18n.js?v=20261208-inter"></script>
+    <script src="i18n.js?v=20261214-binsowed"></script>
     <script src="ops-chat.js?v=20261012-2h"></script>
     <script src="ops-dispatch-core.js?v=20261116-target"></script>
     <script src="ops-dispatch.js?v=20261208-inter"></script>
@@ -549,7 +549,8 @@
             <div class="row">
               <button class="btn btn-pri" onclick="openBankModal()">
                 <svg class="ic"><use href="#i-plus" /></svg> Добавить контейнер</button
-              ><button class="btn" onclick="openAssignModal()">Визиты на день: добавить / убрать</button>
+              ><button class="btn" onclick="openAssignModal()">Визиты на день: добавить / убрать</button
+              ><input type="month" class="field" id="bank-month" style="width: auto; margin-left: auto" title="Месяц для колонки «Должны» и отчёта" onchange="renderBanks()" />
             </div>
             <div class="card">
               <div class="tscroll">
@@ -561,6 +562,7 @@
                       <th>Статус</th>
                       <th>Визитов</th>
                       <th>Последний визит</th>
+                      <th class="num">Должны</th>
                       <th></th>
                     </tr>
                   </thead>
@@ -3381,12 +3383,21 @@
 
       /* ---------- контейнеры ---------- */
       function renderBanks() {
-        document.getElementById('bank-tbody').innerHTML =
-          BANKS.map((b) => {
-            const visits = ADDR.filter((a) => a.bank_id === b.id);
-            const last = visits.filter((a) => a.status === 'done').sort((x, y) => (y.date || '').localeCompare(x.date || ''))[0];
-            return `<tr class="tap" onclick="openBankModal('${b.id}')"><td><b>${esc(b.name)}</b>${b.note ? '<div class="muted small">' + esc(b.note) + '</div>' : ''}</td><td>${esc(b.text)}${b.lat == null ? `<span class="warnrow">${T('нет координат')}</span>` : ''}</td><td>${b.active ? `<span class="chip st-ok">${T('активен')}</span>` : `<span class="chip st-bad">${T('выкл')}</span>`}</td><td class="num">${visits.length}</td><td style="white-space:nowrap" class="mono">${last ? last.date + (last.fill_level != null ? ' · ' + last.fill_level + T(' кг') : '') : '—'}</td><td><button class="btn btn-sm" onclick="event.stopPropagation();openBankModal('${b.id}')">${T('Изменить')}</button></td></tr>`;
-          }).join('') || `<tr><td colspan="6" class="empty">${T('Контейнеров пока нет')}</td></tr>`;
+        const mEl = document.getElementById('bank-month');
+        if (!mEl.value) mEl.value = ymNow();
+        const ym = mEl.value;
+        let owedTotal = 0;
+        const html = BANKS.map((b) => {
+          const visits = ADDR.filter((a) => a.bank_id === b.id);
+          const last = visits.filter((a) => a.status === 'done').sort((x, y) => (y.date || '').localeCompare(x.date || ''))[0];
+          const st = bankStats(b, ym);
+          if (st.rate.type !== 'none') owedTotal += st.pay;
+          const owed = st.rate.type === 'none' ? '—' : '<b>' + money(st.pay) + '</b>';
+          return `<tr class="tap" onclick="openBankModal('${b.id}')"><td><b>${esc(b.name)}</b>${b.note ? '<div class="muted small">' + esc(b.note) + '</div>' : ''}</td><td>${esc(b.text)}${b.lat == null ? `<span class="warnrow">${T('нет координат')}</span>` : ''}</td><td>${b.active ? `<span class="chip st-ok">${T('активен')}</span>` : `<span class="chip st-bad">${T('выкл')}</span>`}</td><td class="num">${visits.length}</td><td style="white-space:nowrap" class="mono">${last ? last.date + (last.fill_level != null ? ' · ' + last.fill_level + T(' кг') : '') : '—'}</td><td class="num" style="white-space:nowrap">${owed}</td><td style="white-space:nowrap;text-align:right"><button class="btn btn-sm" onclick="event.stopPropagation();hostPdf('${b.id}', false, '${ym}')">${T('Отчёт')}</button> <button class="btn btn-sm" onclick="event.stopPropagation();openBankModal('${b.id}')">${T('Изменить')}</button></td></tr>`;
+        }).join('');
+        document.getElementById('bank-tbody').innerHTML = html
+          ? html + `<tr class="total"><td>${T('Всего')}</td><td colspan="4" class="muted">${esc(ymLabel(ym))}</td><td class="num" style="white-space:nowrap">${money(owedTotal)}</td><td></td></tr>`
+          : `<tr><td colspan="7" class="empty">${T('Контейнеров пока нет')}</td></tr>`;
       }
       function openBankModal(id) {
         editBankId = id || null;
@@ -3984,10 +3995,10 @@
         })),
         margin: [0, 0, 0, 10],
       });
-      async function hostPdf(bankId, silent) {
+      async function hostPdf(bankId, silent, ymArg) {
         const b = BANKS.find((x) => x.id === bankId);
         if (!b) return;
-        const ym = document.getElementById('rep-month').value || ymNow();
+        const ym = ymArg || document.getElementById('rep-month').value || ymNow();
         const st = bankStats(b, ym);
         if (!st.visits.length) {
           toast(T('Нет данных за этот месяц'));
