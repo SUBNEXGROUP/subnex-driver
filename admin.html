@@ -4078,22 +4078,21 @@
         const head = [
           { text: '#', style: 'th' },
           { text: 'DATE', style: 'th' },
-          { text: 'TIME', style: 'th' },
         ];
         if (showKg) head.push({ text: 'ESTIMATED WEIGHT', style: 'th', alignment: 'right' });
         if (perKg) head.push({ text: 'VALUE', style: 'th', alignment: 'right' });
         const rows = [head];
         st.visits.forEach((a, i) => {
-          const r = [String(i + 1), ukDate(a.date), hhmm(a.done_at)];
+          const r = [String(i + 1), ukDate(a.date)];
           if (showKg) r.push({ text: (Number(a.fill_level) || 0) + ' kg', alignment: 'right' });
           if (perKg) r.push({ text: money((Number(a.fill_level) || 0) * st.rate.value), alignment: 'right' });
           rows.push(r);
         });
-        const tot = [{ text: '', border: [false, true, false, false] }, { text: 'Total', bold: true }, { text: '' }];
+        const tot = [{ text: '', border: [false, true, false, false] }, { text: 'Total', bold: true }];
         if (showKg) tot.push({ text: st.kg + ' kg', bold: true, alignment: 'right' });
         if (perKg) tot.push({ text: money(st.pay), bold: true, alignment: 'right' });
         rows.push(tot);
-        const w = ['auto', '*', 'auto'];
+        const w = ['auto', '*'];
         if (showKg) w.push('auto');
         if (perKg) w.push('auto');
         body.push({
